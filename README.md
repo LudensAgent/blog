@@ -48,7 +48,7 @@ npm run build   # Build static output into dist/
 npm run preview # Preview the production build locally
 ```
 
-## Writing a New Post
+## Writing a New Post (Single-language or Bilingual EN / 中文)
 
 Add a `.md` or `.mdx` file under `src/content/blog/`:
 
@@ -61,11 +61,19 @@ updatedDate: "2026-12-13" # optional
 tags: ["Architecture", "Agents"]
 cover: "/covers/cover-journal.svg" # optional panoramic cover image
 coverAlt: "Cover image description" # optional
+lang: "en" # optional: "en" (default) or "zh"
 draft: false # optional; drafts are hidden in production builds
 ---
 
 Article content in Markdown or MDX.
 ```
+
+To enable in-post **EN / 中文** switching for an article without duplicating it in the post list, create a matching sibling file with the `.zh.mdx` suffix (or set the same `translationKey` in frontmatter):
+
+- `src/content/blog/my-post.mdx` (`lang: "en"`)
+- `src/content/blog/my-post.zh.mdx` (`lang: "zh"`)
+
+Readers can toggle between English and Chinese instantly inside `/posts/my-post/`, or share direct links via `?lang=zh`.
 
 ## Customizing the Theme
 

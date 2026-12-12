@@ -1,30 +1,34 @@
 ---
 import { render } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
-import { getPublishedPosts, type BlogPost } from '../../helpers/posts';
+import { getArticleEntries, type ArticleEntry } from '../../helpers/posts';
 
 export async function getStaticPaths() {
-  const posts = await getPublishedPosts();
-  return posts.map((post, index) => ({
-    params: { slug: post.id },
+  const entries = await getArticleEntries();
+  return entries.map((entry, index) => ({
+    params: { slug: entry.slug },
     props: {
-      post,
-      nextPost: index > 0 ? posts[index - 1] : null,
-      prevPost: index < posts.length - 1 ? posts[index + 1] : null,
+      entry,
+      nextEntry: index > 0 ? entries[index - 1] : null,
+      prevEntry: index < entries.length - 1 ? entries[index + 1] : null,
     },
   }));
 }
 
 interface Props {
-  post: BlogPost;
-  prevPost: BlogPost | null;
-  nextPost: BlogPost | null;
+  entry: ArticleEntry;
+  prevEntry: ArticleEntry | null;
+  nextEntry: ArticleEntry | null;
 }
 
-const { post, prevPost, nextPost } = Astro.props;
-const { Content } = await render(post);
+const { entry, prevEntry, nextEntry } = Astro.props;
+const enRendered = entry.translations.en ? await render(entry.translations.en) : null;
+const zhRendered = entry.translations.zh ? await render(entry.translations.zh) : null;
+const EnContent = enRendered?.Content;
+const ZhContent = zhRendered?.Content;
 ---
 
-<PostLayout post={post} prevPost={prevPost} nextPost={nextPost}>
-  <Content />
+<PostLayout entry={entry} prevEntry={prevEntry} nextEntry={nextEntry}>
+  {EnContent && <EnContent slot="en" />}
+  {ZhContent && <ZhContent slot="zh" />}
 </PostLayout>

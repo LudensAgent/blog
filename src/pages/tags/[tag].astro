@@ -3,22 +3,22 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostSection from '../../components/PostSection.astro';
 import {
   getAllTags,
-  getPostsByTagSlug,
-  getPublishedPosts,
-  type BlogPost,
+  getArticleEntries,
+  getEntriesByTagSlug,
+  type ArticleEntry,
   type TagSummary,
 } from '../../helpers/posts';
 
 export async function getStaticPaths() {
-  const posts = await getPublishedPosts();
-  const tags = getAllTags(posts);
+  const entries = await getArticleEntries();
+  const tags = getAllTags(entries);
 
   return tags.map((tag) => ({
     params: { tag: tag.slug },
     props: {
       currentTag: tag,
       allTags: tags,
-      posts: getPostsByTagSlug(posts, tag.slug),
+      entries: getEntriesByTagSlug(entries, tag.slug),
     },
   }));
 }
@@ -26,10 +26,10 @@ export async function getStaticPaths() {
 interface Props {
   currentTag: TagSummary;
   allTags: TagSummary[];
-  posts: BlogPost[];
+  entries: ArticleEntry[];
 }
 
-const { currentTag, allTags, posts } = Astro.props;
+const { currentTag, allTags, entries } = Astro.props;
 ---
 
 <BaseLayout
@@ -51,8 +51,8 @@ const { currentTag, allTags, posts } = Astro.props;
   </div>
 
   <div class="post-stream">
-    {posts.map((post) => (
-      <PostSection post={post} />
+    {entries.map((entry) => (
+      <PostSection entry={entry} />
     ))}
   </div>
 </BaseLayout>

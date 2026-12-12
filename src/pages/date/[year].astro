@@ -3,21 +3,21 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostSection from '../../components/PostSection.astro';
 import {
   getAllYears,
-  getPostsByYear,
-  getPublishedPosts,
-  type BlogPost,
+  getArticleEntries,
+  getEntriesByYear,
+  type ArticleEntry,
 } from '../../helpers/posts';
 
 export async function getStaticPaths() {
-  const posts = await getPublishedPosts();
-  const years = getAllYears(posts);
+  const entries = await getArticleEntries();
+  const years = getAllYears(entries);
 
   return years.map((year) => ({
     params: { year: String(year) },
     props: {
       year,
       allYears: years,
-      posts: getPostsByYear(posts, year),
+      entries: getEntriesByYear(entries, year),
     },
   }));
 }
@@ -25,10 +25,10 @@ export async function getStaticPaths() {
 interface Props {
   year: number;
   allYears: number[];
-  posts: BlogPost[];
+  entries: ArticleEntry[];
 }
 
-const { year, allYears, posts } = Astro.props;
+const { year, allYears, entries } = Astro.props;
 ---
 
 <BaseLayout title={`${year}`} description={`Entries published in ${year}.`}>
@@ -45,8 +45,8 @@ const { year, allYears, posts } = Astro.props;
   </div>
 
   <div class="post-stream">
-    {posts.map((post) => (
-      <PostSection post={post} />
+    {entries.map((entry) => (
+      <PostSection entry={entry} />
     ))}
   </div>
 </BaseLayout>

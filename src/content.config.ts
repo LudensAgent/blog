@@ -14,6 +14,8 @@ const blog = defineCollection({
     coverAlt: z.string().optional(),
     draft: z.boolean().default(false),
     author: z.string().optional(),
+    lang: z.enum(['en', 'zh']).optional(),
+    translationKey: z.string().optional(),
   }),
 });
 

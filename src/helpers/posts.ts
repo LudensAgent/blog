@@ -2,13 +2,63 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { slugifyTag } from './format';
 
 export type BlogPost = CollectionEntry<'blog'>;
+export type PostLang = 'en' | 'zh';
 
-export async function getPublishedPosts(): Promise<BlogPost[]> {
-  const posts = await getCollection('blog', ({ data }) => {
+export interface ArticleEntry {
+  slug: string;
+  primary: BlogPost;
+  defaultLang: PostLang;
+  translations: Partial<Record<PostLang, BlogPost>>;
+  availableLangs: PostLang[];
+}
+
+export function inferPostLang(post: BlogPost): PostLang {
+  if (post.data.lang) return post.data.lang;
+  if (post.id.endsWith('.zh')) return 'zh';
+  return 'en';
+}
+
+export function getCanonicalSlug(post: BlogPost): string {
+  if (post.data.translationKey) return post.data.translationKey;
+  return post.id.replace(/\.(en|zh)$/, '');
+}
+
+export async function getArticleEntries(): Promise<ArticleEntry[]> {
+  const rawPosts = await getCollection('blog', ({ data }) => {
     return import.meta.env.PROD ? !data.draft : true;
   });
 
-  return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  const groups = new Map<string, Partial<Record<PostLang, BlogPost>>>();
+
+  for (const post of rawPosts) {
+    const slug = getCanonicalSlug(post);
+    const lang = inferPostLang(post);
+    const bucket = groups.get(slug) ?? {};
+    bucket[lang] = post;
+    groups.set(slug, bucket);
+  }
+
+  const entries: ArticleEntry[] = [];
+
+  for (const [slug, translations] of groups.entries()) {
+    const defaultLang: PostLang = translations.en ? 'en' : 'zh';
+    const primary = translations[defaultLang]!;
+    const availableLangs: PostLang[] = [];
+    if (translations.en) availableLangs.push('en');
+    if (translations.zh) availableLangs.push('zh');
+
+    entries.push({
+      slug,
+      primary,
+      defaultLang,
+      translations,
+      availableLangs,
+    });
+  }
+
+  return entries.sort(
+    (a, b) => b.primary.data.date.valueOf() - a.primary.data.date.valueOf()
+  );
 }
 
 export interface TagSummary {
@@ -17,11 +67,11 @@ export interface TagSummary {
   count: number;
 }
 
-export function getAllTags(posts: BlogPost[]): TagSummary[] {
+export function getAllTags(entries: ArticleEntry[]): TagSummary[] {
   const map = new Map<string, TagSummary>();
 
-  for (const post of posts) {
-    for (const rawTag of post.data.tags) {
+  for (const entry of entries) {
+    for (const rawTag of entry.primary.data.tags) {
       const slug = slugifyTag(rawTag);
       if (!slug) continue;
       const existing = map.get(slug);
@@ -36,20 +86,28 @@ export function getAllTags(posts: BlogPost[]): TagSummary[] {
   return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function getPostsByTagSlug(posts: BlogPost[], tagSlug: string): BlogPost[] {
-  return posts.filter((post) =>
-    post.data.tags.some((tag) => slugifyTag(tag) === tagSlug)
+export function getEntriesByTagSlug(
+  entries: ArticleEntry[],
+  tagSlug: string
+): ArticleEntry[] {
+  return entries.filter((entry) =>
+    entry.primary.data.tags.some((tag) => slugifyTag(tag) === tagSlug)
   );
 }
 
-export function getAllYears(posts: BlogPost[]): number[] {
+export function getAllYears(entries: ArticleEntry[]): number[] {
   const years = new Set<number>();
-  for (const post of posts) {
-    years.add(post.data.date.getUTCFullYear());
+  for (const entry of entries) {
+    years.add(entry.primary.data.date.getUTCFullYear());
   }
   return Array.from(years).sort((a, b) => b - a);
 }
 
-export function getPostsByYear(posts: BlogPost[], year: number): BlogPost[] {
-  return posts.filter((post) => post.data.date.getUTCFullYear() === year);
+export function getEntriesByYear(
+  entries: ArticleEntry[],
+  year: number
+): ArticleEntry[] {
+  return entries.filter(
+    (entry) => entry.primary.data.date.getUTCFullYear() === year
+  );
 }

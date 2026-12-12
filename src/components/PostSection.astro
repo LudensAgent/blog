@@ -1,15 +1,17 @@
 ---
-import type { BlogPost } from '../helpers/posts';
+import type { ArticleEntry } from '../helpers/posts';
 import { estimateReadingTime, formatDate, slugifyTag } from '../helpers/format';
 
 interface Props {
-  post: BlogPost;
+  entry: ArticleEntry;
 }
 
-const { post } = Astro.props;
+const { entry } = Astro.props;
+const post = entry.primary;
 const year = post.data.date.getUTCFullYear();
-const postUrl = `/posts/${post.id}/`;
+const postUrl = `/posts/${entry.slug}/`;
 const readingTime = estimateReadingTime(post.body);
+const hasZh = Boolean(entry.translations.zh && entry.translations.en);
 ---
 
 <article class="post-entry">
@@ -48,6 +50,12 @@ const readingTime = estimateReadingTime(post.body);
           <a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a>
         </>
       ))}
+      {hasZh && (
+        <>
+          <span class="meta-sep" aria-hidden="true">&middot;</span>
+          <a href={`${postUrl}?lang=zh`} lang="zh-CN">中文</a>
+        </>
+      )}
     </div>
   </div>
 </article>

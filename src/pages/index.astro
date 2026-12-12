@@ -2,20 +2,20 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostSection from '../components/PostSection.astro';
 import { SITE } from '../config';
-import { getPublishedPosts } from '../helpers/posts';
+import { getArticleEntries } from '../helpers/posts';
 
-const posts = await getPublishedPosts();
+const entries = await getArticleEntries();
 ---
 
 <BaseLayout title={SITE.title} description={SITE.description}>
-  {posts.length === 0 ? (
+  {entries.length === 0 ? (
     <div class="empty-state">
       <p>No entries published yet. Add an <code>.mdx</code> file in <code>src/content/blog/</code>.</p>
     </div>
   ) : (
     <div class="post-stream">
-      {posts.map((post) => (
-        <PostSection post={post} />
+      {entries.map((entry) => (
+        <PostSection entry={entry} />
       ))}
     </div>
   )}

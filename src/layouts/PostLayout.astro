@@ -1,78 +1,242 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import type { BlogPost } from '../helpers/posts';
+import type { ArticleEntry, BlogPost, PostLang } from '../helpers/posts';
 import { estimateReadingTime, formatDate, slugifyTag } from '../helpers/format';
+import { SITE } from '../config';
 
 interface Props {
-  post: BlogPost;
-  prevPost?: BlogPost | null;
-  nextPost?: BlogPost | null;
+  entry: ArticleEntry;
+  prevEntry?: ArticleEntry | null;
+  nextEntry?: ArticleEntry | null;
 }
 
-const { post, prevPost = null, nextPost = null } = Astro.props;
-const { title, description, date, updatedDate, tags, cover, coverAlt } = post.data;
+const { entry, prevEntry = null, nextEntry = null } = Astro.props;
+const primary = entry.primary;
+const enPost: BlogPost | undefined = entry.translations.en;
+const zhPost: BlogPost | undefined = entry.translations.zh;
+const isBilingual = Boolean(enPost && zhPost);
+const defaultLang: PostLang = entry.defaultLang;
+
+const date = primary.data.date;
+const updatedDate = primary.data.updatedDate;
 const year = date.getUTCFullYear();
-const readingTime = estimateReadingTime(post.body);
+const cover = primary.data.cover ?? enPost?.data.cover ?? zhPost?.data.cover;
+const coverAlt = primary.data.coverAlt ?? primary.data.title;
+const tags = primary.data.tags;
+
+const enReadingTime = enPost ? estimateReadingTime(enPost.body) : '';
+const zhReadingTime = zhPost ? estimateReadingTime(zhPost.body).replace(' min read', ' 分钟阅读') : '';
+
+const titlesByLang = {
+  en: enPost ? `${enPost.data.title} — ${SITE.title}` : '',
+  zh: zhPost ? `${zhPost.data.title} — ${SITE.title}` : '',
+};
 ---
 
 <BaseLayout
-  title={title}
-  description={description}
+  title={primary.data.title}
+  description={primary.data.description}
   type="article"
   publishedTime={date}
   updatedTime={updatedDate}
 >
-  <article class="article-wrap">
+  <article
+    class="article-wrap"
+    data-post-article
+    data-post-lang={defaultLang}
+    data-bilingual={isBilingual ? 'true' : 'false'}
+  >
     <header class="article-head">
-      <h1 class="article-title">{title}</h1>
-      <p class="article-summary">{description}</p>
+      {enPost && (
+        <div data-lang-pane="en">
+          <h1 class="article-title">{enPost.data.title}</h1>
+          <p class="article-summary" style="margin-top: 0.75rem;">{enPost.data.description}</p>
+        </div>
+      )}
 
-      <div class="entry-meta">
-        <a href={`/date/${year}/`}>
-          <time datetime={date.toISOString()}>{formatDate(date, 'long')}</time>
-        </a>
-        <span class="meta-sep" aria-hidden="true">&middot;</span>
-        <span>{readingTime}</span>
-        {updatedDate && (
-          <>
-            <span class="meta-sep" aria-hidden="true">&middot;</span>
-            <span>Updated {formatDate(updatedDate, 'short')}</span>
-          </>
+      {zhPost && (
+        <div data-lang-pane="zh" lang="zh-CN">
+          <h1 class="article-title">{zhPost.data.title}</h1>
+          <p class="article-summary" style="margin-top: 0.75rem;">{zhPost.data.description}</p>
+        </div>
+      )}
+
+      <div class="entry-meta-bar">
+        <div class="entry-meta">
+          <a href={`/date/${year}/`}>
+            <time datetime={date.toISOString()}>{formatDate(date, 'long')}</time>
+          </a>
+          <span class="meta-sep" aria-hidden="true">&middot;</span>
+          {enPost && <span data-lang-pane="en">{enReadingTime}</span>}
+          {zhPost && <span data-lang-pane="zh">{zhReadingTime}</span>}
+          {updatedDate && (
+            <>
+              <span class="meta-sep" aria-hidden="true">&middot;</span>
+              <span>Updated {formatDate(updatedDate, 'short')}</span>
+            </>
+          )}
+          {tags.map((tag) => (
+            <>
+              <span class="meta-sep" aria-hidden="true">&middot;</span>
+              <a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a>
+            </>
+          ))}
+        </div>
+
+        {isBilingual && (
+          <div class="lang-switch" role="group" aria-label="Article language">
+            <button
+              type="button"
+              class="lang-btn"
+              data-lang-trigger="en"
+              aria-pressed={defaultLang === 'en' ? 'true' : 'false'}
+            >
+              EN
+            </button>
+            <span class="lang-sep" aria-hidden="true">/</span>
+            <button
+              type="button"
+              class="lang-btn"
+              data-lang-trigger="zh"
+              aria-pressed={defaultLang === 'zh' ? 'true' : 'false'}
+            >
+              中文
+            </button>
+          </div>
         )}
-        {tags.map((tag) => (
-          <>
-            <span class="meta-sep" aria-hidden="true">&middot;</span>
-            <a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a>
-          </>
-        ))}
       </div>
 
       {cover && (
         <figure class="article-cover">
-          <img src={cover} alt={coverAlt ?? title} />
+          <img src={cover} alt={coverAlt} />
         </figure>
       )}
     </header>
 
-    <div class="prose">
-      <slot />
-    </div>
+    {enPost && (
+      <div class="prose" data-lang-pane="en" lang="en">
+        <slot name="en" />
+      </div>
+    )}
 
-    {(prevPost || nextPost) && (
+    {zhPost && (
+      <div class="prose" data-lang-pane="zh" lang="zh-CN">
+        <slot name="zh" />
+      </div>
+    )}
+
+    {(prevEntry || nextEntry) && (
       <nav class="post-nav" aria-label="Adjacent entries">
-        {prevPost && (
-          <a class="post-nav-link" href={`/posts/${prevPost.id}/`}>
-            <span class="post-nav-label">&larr; Older</span>
-            <span class="post-nav-title">{prevPost.data.title}</span>
+        {prevEntry && (
+          <a class="post-nav-link" href={`/posts/${prevEntry.slug}/`}>
+            <span class="post-nav-label">
+              {enPost && <span data-lang-pane="en">&larr; Older</span>}
+              {zhPost && <span data-lang-pane="zh">&larr; 上一篇</span>}
+            </span>
+            <span class="post-nav-title">
+              {enPost && (
+                <span data-lang-pane="en">
+                  {prevEntry.translations.en?.data.title ?? prevEntry.primary.data.title}
+                </span>
+              )}
+              {zhPost && (
+                <span data-lang-pane="zh">
+                  {prevEntry.translations.zh?.data.title ?? prevEntry.primary.data.title}
+                </span>
+              )}
+            </span>
           </a>
         )}
-        {nextPost && (
-          <a class="post-nav-link is-next" href={`/posts/${nextPost.id}/`}>
-            <span class="post-nav-label">Newer &rarr;</span>
-            <span class="post-nav-title">{nextPost.data.title}</span>
+        {nextEntry && (
+          <a class="post-nav-link is-next" href={`/posts/${nextEntry.slug}/`}>
+            <span class="post-nav-label">
+              {enPost && <span data-lang-pane="en">Newer &rarr;</span>}
+              {zhPost && <span data-lang-pane="zh">下一篇 &rarr;</span>}
+            </span>
+            <span class="post-nav-title">
+              {enPost && (
+                <span data-lang-pane="en">
+                  {nextEntry.translations.en?.data.title ?? nextEntry.primary.data.title}
+                </span>
+              )}
+              {zhPost && (
+                <span data-lang-pane="zh">
+                  {nextEntry.translations.zh?.data.title ?? nextEntry.primary.data.title}
+                </span>
+              )}
+            </span>
           </a>
         )}
       </nav>
     )}
   </article>
+
+  {isBilingual && (
+    <script is:inline define:vars={{ defaultLang, titlesByLang }}>
+      (() => {
+        const STORAGE_KEY = 'ludens-blog-post-lang';
+        const article = document.querySelector('[data-post-article]');
+        if (!article) return;
+
+        const buttons = Array.from(article.querySelectorAll('[data-lang-trigger]'));
+
+        const setLang = (lang, syncUrl, persist) => {
+          const valid = lang === 'zh' || lang === 'en' ? lang : defaultLang;
+          article.setAttribute('data-post-lang', valid);
+
+          for (const btn of buttons) {
+            const isCurrent = btn.getAttribute('data-lang-trigger') === valid;
+            btn.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+          }
+
+          if (titlesByLang[valid]) {
+            document.title = titlesByLang[valid];
+          }
+
+          if (persist) {
+            try {
+              localStorage.setItem(STORAGE_KEY, valid);
+            } catch {
+              // Ignore storage restrictions
+            }
+          }
+
+          if (syncUrl && typeof window !== 'undefined' && window.history?.replaceState) {
+            const url = new URL(window.location.href);
+            if (valid === defaultLang) {
+              url.searchParams.delete('lang');
+            } else {
+              url.searchParams.set('lang', valid);
+            }
+            window.history.replaceState({}, '', url.toString());
+          }
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const queryLang = params.get('lang');
+        let storedLang = null;
+        try {
+          storedLang = localStorage.getItem(STORAGE_KEY);
+        } catch {
+          storedLang = null;
+        }
+
+        const initial =
+          queryLang === 'zh' || queryLang === 'en'
+            ? queryLang
+            : storedLang === 'zh' || storedLang === 'en'
+              ? storedLang
+              : defaultLang;
+
+        setLang(initial, false, false);
+
+        for (const btn of buttons) {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-lang-trigger');
+            if (target) setLang(target, true, true);
+          });
+        }
+      })();
+    </script>
+  )}
 </BaseLayout>

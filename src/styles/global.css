@@ -284,6 +284,62 @@ html:not([data-color-mode='dark']) .theme-toggle .icon-sun {
   user-select: none;
 }
 
+/* Minimal in-post EN / 中文 language switcher */
+.entry-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1.25rem;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--faint);
+  flex-shrink: 0;
+}
+
+.lang-btn {
+  border: 0;
+  padding: 0.1rem 0.25rem;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 450;
+  cursor: pointer;
+  transition: color var(--duration-150, 150ms) var(--ease-out, ease-out);
+}
+
+.lang-btn:hover {
+  color: var(--accent);
+}
+
+.lang-btn[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lang-sep {
+  opacity: 0.4;
+  user-select: none;
+}
+
+/* Instant zero-flicker language pane toggling */
+article[data-post-lang='en'] [data-lang-pane='zh'],
+article[data-post-lang='zh'] [data-lang-pane='en'] {
+  display: none;
+}
+
+[data-lang-pane='zh'].prose {
+  line-height: 1.92;
+  letter-spacing: 0.01em;
+}
+
 /* Filter pages (Tags / Year) — clean, borderless */
 .filter-strip {
   margin-bottom: clamp(2.5rem, 5vw, 3.5rem);
