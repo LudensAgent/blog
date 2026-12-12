@@ -1,0 +1,38 @@
+---
+import { MENUS, SITE } from '../config';
+import ThemeToggle from './ThemeToggle.astro';
+
+const pathname = Astro.url.pathname;
+
+function isCurrent(href: string): boolean {
+  if (href === '/') return pathname === '/';
+  if (href.startsWith('http')) return false;
+  return pathname === href || pathname.startsWith(href);
+}
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand-link" href="/">
+      <img class="brand-mark" src={SITE.favicon} alt="" width="24" height="24" />
+      <span>{SITE.shortTitle}</span>
+    </a>
+
+    <div class="header-right">
+      <nav class="site-nav" aria-label="Primary">
+        {MENUS.map((item) => (
+          <a
+            class="nav-link"
+            href={item.href}
+            aria-current={isCurrent(item.href) ? 'page' : undefined}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener noreferrer' : undefined}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+      <ThemeToggle />
+    </div>
+  </div>
+</header>

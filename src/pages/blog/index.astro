@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostListItem from '../../components/PostListItem.astro';
+import TagPill from '../../components/TagPill.astro';
+import { getAllTags, getPublishedPosts, groupPostsByYear } from '../../helpers/posts';
+
+const posts = await getPublishedPosts();
+const grouped = groupPostsByYear(posts);
+const tags = getAllTags(posts);
+---
+
+<BaseLayout title="Archive" description="All published articles from the Ludens Agent Journal.">
+  <section class="journal-intro">
+    <p class="journal-eyebrow">Archive</p>
+    <h1 class="journal-title">All Entries</h1>
+    <p class="journal-lead">
+      {posts.length} {posts.length === 1 ? 'entry' : 'entries'} published across architecture notes,
+      game adapters, and agent research.
+    </p>
+    {tags.length > 0 && (
+      <ul class="tag-list" style="margin-top: 1.25rem;" aria-label="Browse by tag">
+        {tags.map((tag) => (
+          <li>
+            <TagPill tag={tag.name} count={tag.count} />
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  {grouped.map(({ year, posts: yearPosts }) => (
+    <section class="year-section" aria-labelledby={`archive-${year}`}>
+      <h2 class="year-heading" id={`archive-${year}`}>{year}</h2>
+      <ul class="post-list">
+        {yearPosts.map((post) => (
+          <PostListItem post={post} dateStyle="month-day" />
+        ))}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>

@@ -1,0 +1,34 @@
+---
+title: "Welcome to Ludens Agent Journal"
+description: "Why we started an engineering journal for Ludens Agent, and how to publish new MDX entries to blog.ludensagent.com."
+date: "2026-12-12"
+tags: ["Announcement", "Engineering"]
+---
+
+Welcome to **Ludens Agent Journal** — the home for architecture notes, game-adapter engineering logs, and benchmark reports at `blog.ludensagent.com`.
+
+## Why a dedicated journal?
+
+Long-form design reasoning rarely fits neatly inside commit messages or pull request descriptions. This journal gives us a calm, readable space to document:
+
+- Runtime and contract design decisions across games.
+- Observation, action, and live-bridge engineering tradeoffs.
+- Evaluation methodology, failure modes, and benchmark results.
+
+## Writing a new entry
+
+Create a `.md` or `.mdx` file inside `src/content/blog/`:
+
+```mdx
+---
+title: "My New Entry"
+description: "A concise one-line summary shown in the journal index and meta tags."
+date: "2026-12-15"
+tags: ["Architecture", "Agents"]
+draft: false
+---
+
+Start writing in Markdown or MDX here.
+```
+
+Push to `main`, and the GitHub Actions workflow builds the static Astro site and deploys it straight to **GitHub Pages** under `blog.ludensagent.com`.

@@ -1,0 +1,30 @@
+---
+import type { BlogPost } from '../helpers/posts';
+import { estimateReadingTime, formatDate } from '../helpers/format';
+
+interface Props {
+  post: BlogPost;
+  dateStyle?: 'month-day' | 'short';
+}
+
+const { post, dateStyle = 'month-day' } = Astro.props;
+const readingTime = estimateReadingTime(post.body);
+---
+
+<li class="post-item">
+  <a class="post-item-link" href={`/blog/${post.id}/`}>
+    <time class="post-item-date" datetime={post.data.date.toISOString()}>
+      {formatDate(post.data.date, dateStyle)}
+    </time>
+    <div class="post-item-body">
+      <span class="post-item-title">{post.data.title}</span>
+      <span class="post-item-desc">{post.data.description}</span>
+      <div class="post-item-meta">
+        <span>{readingTime}</span>
+        {post.data.tags.slice(0, 3).map((tag) => (
+          <span class="tag-inline">#{tag}</span>
+        ))}
+      </div>
+    </div>
+  </a>
+</li>

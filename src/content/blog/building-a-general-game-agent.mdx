@@ -1,0 +1,22 @@
+---
+title: "Designing Contracts for a General Game Agent"
+description: "Notes on keeping game-specific adapters clean while sharing one planning and observation loop across completely different worlds."
+date: "2026-12-10"
+tags: ["Architecture", "Agents", "Contracts"]
+---
+
+Building an agent that works in one game is an integration problem. Building a framework that transfers cleanly across a voxel sandbox, a farming sim, and a grand strategy game is a **contract design** problem.
+
+## Separating world adapters from the core loop
+
+Every game exposes state at a different cadence and fidelity. Rather than leaking game-specific quirks into the planner, each adapter translates its world into a structured contract:
+
+1. **Snapshot state** — deterministic, serializable observations the agent can reason over.
+2. **Typed actions** — explicit preconditions, validation, and bounded execution feedback.
+3. **Evidence logs** — replayable traces so regressions can be inspected offline.
+
+> Clean boundaries turn chaotic game environments into testable engineering systems.
+
+## What comes next
+
+In upcoming entries, we will share deeper breakdowns of live observation pipelines, adapter benchmarks, and lessons learned from running autonomous sessions across multiple titles.

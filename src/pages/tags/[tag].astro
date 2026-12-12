@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostListItem from '../../components/PostListItem.astro';
+import { getAllTags, getPostsByTagSlug, getPublishedPosts, type BlogPost } from '../../helpers/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const tags = getAllTags(posts);
+
+  return tags.map((tag) => ({
+    params: { tag: tag.slug },
+    props: {
+      tagName: tag.name,
+      posts: getPostsByTagSlug(posts, tag.slug),
+    },
+  }));
+}
+
+interface Props {
+  tagName: string;
+  posts: BlogPost[];
+}
+
+const { tagName, posts } = Astro.props;
+---
+
+<BaseLayout title={`#${tagName}`} description={`Journal entries tagged with ${tagName}.`}>
+  <section class="journal-intro">
+    <a class="back-link" href="/tags/">&larr; All tags</a>
+    <p class="journal-eyebrow">Tag</p>
+    <h1 class="journal-title">#{tagName}</h1>
+    <p class="journal-lead">
+      {posts.length} {posts.length === 1 ? 'entry' : 'entries'} tagged with <code>{tagName}</code>.
+    </p>
+  </section>
+
+  <ul class="post-list">
+    {posts.map((post) => (
+      <PostListItem post={post} dateStyle="short" />
+    ))}
+  </ul>
+</BaseLayout>

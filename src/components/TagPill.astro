@@ -1,0 +1,17 @@
+---
+import { slugifyTag } from '../helpers/format';
+
+interface Props {
+  tag: string;
+  count?: number;
+  active?: boolean;
+}
+
+const { tag, count, active = false } = Astro.props;
+const slug = slugifyTag(tag);
+---
+
+<a class:list={['tag-pill', { 'is-active': active }]} href={`/tags/${slug}/`}>
+  <span>#{tag}</span>
+  {typeof count === 'number' && <span aria-label={`${count} posts`}>({count})</span>}
+</a>

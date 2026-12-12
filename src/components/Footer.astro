@@ -1,0 +1,22 @@
+---
+import { FOOTER_LINKS, SITE } from '../config';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p>&copy; {year} {SITE.author}. Published at blog.ludensagent.com.</p>
+    <div class="footer-links">
+      {FOOTER_LINKS.map((item) => (
+        <a
+          href={item.href}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noopener noreferrer' : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+    </div>
+  </div>
+</footer>
