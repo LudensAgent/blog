@@ -6,7 +6,7 @@ export interface NavItem {
 
 export const SITE = {
   title: 'Ludens Agent Blog',
-  brand: 'Ludens Agent',
+  brand: 'Ludens',
   sectionLabel: 'blog',
   tagline: 'Dispatches on general game agents, runtime contracts, and world adapters.',
   description:
@@ -14,7 +14,7 @@ export const SITE = {
   url: 'https://blog.ludensagent.com',
   author: 'Ludens Agent',
   favicon: '/favicon.svg',
-  logo: '/favicon.svg',
+  logo: '/logo.svg',
   /**
    * New UI Foundations tone variant:
    * - 'cold'    -> light--cold / dark--cold (matches Ludens Agent slate-cobalt identity)

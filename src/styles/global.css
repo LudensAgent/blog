@@ -17,6 +17,30 @@
   --line: rgba(168, 188, 220, 0.28);
   --halo: rgba(178, 206, 240, 0.34);
 
+  /* Diagram & chart palette (Light mode) */
+  --viz-surface: #ffffff;
+  --viz-node: #edf2fa;
+  --viz-grid: #dce5f4;
+  --viz-edge: #7d8da6;
+  --viz-1: #427be9;
+  --viz-1-fill: #ebf2fd;
+  --viz-1-border: #8bb0f4;
+  --viz-2: #1d9a8a;
+  --viz-2-fill: #e7f6f4;
+  --viz-2-border: #79cec2;
+  --viz-3: #6d62df;
+  --viz-3-fill: #f0eefd;
+  --viz-3-border: #ada5f1;
+  --viz-4: #d4821c;
+  --viz-4-fill: #fdf4e7;
+  --viz-4-border: #ebb976;
+  --viz-5: #d6575c;
+  --viz-5-fill: #fdeef0;
+  --viz-5-border: #eb9ea1;
+  --viz-6: #667996;
+  --viz-6-fill: #eef2f7;
+  --viz-6-border: #b4c2d6;
+
   /* Wide, generous editorial canvas (~20% wider) */
   --rail-width: 56rem;
   --article-width: 52rem;
@@ -43,6 +67,30 @@ html[data-color-mode='dark'] {
   --accent-soft: rgba(119, 167, 255, 0.13);
   --line: rgba(121, 155, 192, 0.18);
   --halo: rgba(22, 67, 129, 0.3);
+
+  /* Diagram & chart palette (Dark mode) */
+  --viz-surface: #0e1828;
+  --viz-node: #152338;
+  --viz-grid: #1f314d;
+  --viz-edge: #7085a6;
+  --viz-1: #77a7ff;
+  --viz-1-fill: #132645;
+  --viz-1-border: #3b68b8;
+  --viz-2: #4cc9b8;
+  --viz-2-fill: #0f2d2c;
+  --viz-2-border: #287a70;
+  --viz-3: #9e95ff;
+  --viz-3-fill: #1d1c42;
+  --viz-3-border: #584eb8;
+  --viz-4: #f0ad52;
+  --viz-4-fill: #312311;
+  --viz-4-border: #996722;
+  --viz-5: #f28488;
+  --viz-5-fill: #33171b;
+  --viz-5-border: #9e4448;
+  --viz-6: #8ea2c0;
+  --viz-6-fill: #172233;
+  --viz-6-border: #475a77;
   color-scheme: dark;
 }
 
@@ -123,9 +171,9 @@ a {
 }
 
 .brand-mark {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
+  width: 1.55rem;
+  height: 1.55rem;
+  object-fit: contain;
 }
 
 .brand-name {

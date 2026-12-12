@@ -12,15 +12,24 @@ export interface ArticleEntry {
   availableLangs: PostLang[];
 }
 
+function getFileStem(post: BlogPost): string {
+  const source = post.filePath ?? post.id;
+  const normalized = source.replace(/\\/g, '/');
+  const relative = normalized.replace(/^.*\/content\/blog\//, '');
+  return relative.replace(/\.(md|mdx)$/i, '');
+}
+
 export function inferPostLang(post: BlogPost): PostLang {
   if (post.data.lang) return post.data.lang;
-  if (post.id.endsWith('.zh')) return 'zh';
+  const stem = getFileStem(post);
+  if (/\.zh$/i.test(stem)) return 'zh';
   return 'en';
 }
 
 export function getCanonicalSlug(post: BlogPost): string {
   if (post.data.translationKey) return post.data.translationKey;
-  return post.id.replace(/\.(en|zh)$/, '');
+  const stem = getFileStem(post);
+  return stem.replace(/\.(en|zh)$/i, '');
 }
 
 export async function getArticleEntries(): Promise<ArticleEntry[]> {
