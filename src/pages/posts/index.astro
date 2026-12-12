@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostSection from '../../components/PostSection.astro';
+import { getPublishedPosts } from '../../helpers/posts';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout title="Posts" description="All published entries from Ludens Journal.">
+  <div class="post-stream">
+    {posts.map((post) => (
+      <PostSection post={post} />
+    ))}
+  </div>
+</BaseLayout>

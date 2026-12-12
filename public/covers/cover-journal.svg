@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="Soft atmospheric sky horizon over calm water">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8aa8c2" />
+      <stop offset="55%" stop-color="#afc4d6" />
+      <stop offset="100%" stop-color="#cdd9e2" />
+    </linearGradient>
+    <radialGradient id="mist1" cx="72%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#f7f4ee" stop-opacity="0.58" />
+      <stop offset="100%" stop-color="#f7f4ee" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="mist2" cx="28%" cy="78%" r="50%">
+      <stop offset="0%" stop-color="#eef2f5" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#eef2f5" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="520" fill="url(#sky1)" />
+  <rect width="1200" height="520" fill="url(#mist1)" />
+  <rect width="1200" height="520" fill="url(#mist2)" />
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.2">
+    <circle cx="620" cy="270" r="190" />
+    <ellipse cx="620" cy="270" rx="360" ry="96" transform="rotate(-10 620 270)" />
+  </g>
+  <circle cx="885" cy="158" r="6" fill="#ffffff" fill-opacity="0.6" />
+</svg>

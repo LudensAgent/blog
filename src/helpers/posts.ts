@@ -11,21 +11,6 @@ export async function getPublishedPosts(): Promise<BlogPost[]> {
   return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
-export function groupPostsByYear(posts: BlogPost[]): Array<{ year: number; posts: BlogPost[] }> {
-  const map = new Map<number, BlogPost[]>();
-
-  for (const post of posts) {
-    const year = post.data.date.getUTCFullYear();
-    const list = map.get(year) ?? [];
-    list.push(post);
-    map.set(year, list);
-  }
-
-  return Array.from(map.entries())
-    .sort((a, b) => b[0] - a[0])
-    .map(([year, grouped]) => ({ year, posts: grouped }));
-}
-
 export interface TagSummary {
   name: string;
   slug: string;
@@ -48,14 +33,23 @@ export function getAllTags(posts: BlogPost[]): TagSummary[] {
     }
   }
 
-  return Array.from(map.values()).sort((a, b) => {
-    if (b.count !== a.count) return b.count - a.count;
-    return a.name.localeCompare(b.name);
-  });
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function getPostsByTagSlug(posts: BlogPost[], tagSlug: string): BlogPost[] {
   return posts.filter((post) =>
     post.data.tags.some((tag) => slugifyTag(tag) === tagSlug)
   );
+}
+
+export function getAllYears(posts: BlogPost[]): number[] {
+  const years = new Set<number>();
+  for (const post of posts) {
+    years.add(post.data.date.getUTCFullYear());
+  }
+  return Array.from(years).sort((a, b) => b - a);
+}
+
+export function getPostsByYear(posts: BlogPost[], year: number): BlogPost[] {
+  return posts.filter((post) => post.data.date.getUTCFullYear() === year);
 }

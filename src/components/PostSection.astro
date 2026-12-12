@@ -1,0 +1,51 @@
+---
+import type { BlogPost } from '../helpers/posts';
+import { formatDate, slugifyTag } from '../helpers/format';
+
+interface Props {
+  post: BlogPost;
+}
+
+const { post } = Astro.props;
+const year = post.data.date.getUTCFullYear();
+const postUrl = `/posts/${post.id}/`;
+---
+
+<section class="post-card">
+  {post.data.cover && (
+    <a class="post-cover-link" href={postUrl} aria-label={post.data.title}>
+      <figure>
+        <img
+          class="post-cover"
+          src={post.data.cover}
+          alt={post.data.coverAlt ?? post.data.title}
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
+    </a>
+  )}
+
+  <div class="post-card-content">
+    <a class="post-card-title-link" href={postUrl}>
+      <h2 class="post-card-title">{post.data.title}</h2>
+    </a>
+
+    <a href={postUrl}>
+      <p class="post-card-summary">{post.data.description}</p>
+    </a>
+
+    <div class="meta-row">
+      <a class="meta-chip" href={`/date/${year}/`}>
+        <time datetime={post.data.date.toISOString()}>
+          {formatDate(post.data.date, 'long')}
+        </time>
+      </a>
+      {post.data.tags.map((tag) => (
+        <a class="meta-chip" href={`/tags/${slugifyTag(tag)}/`}>
+          {tag}
+        </a>
+      ))}
+    </div>
+  </div>
+</section>

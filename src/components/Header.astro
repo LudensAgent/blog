@@ -12,27 +12,29 @@ function isCurrent(href: string): boolean {
 ---
 
 <header class="site-header">
-  <div class="container header-inner">
+  <nav class="header-nav" aria-label="Primary">
     <a class="brand-link" href="/">
-      <img class="brand-mark" src={SITE.favicon} alt="" width="24" height="24" />
-      <span>{SITE.shortTitle}</span>
+      <img class="brand-mark" src={SITE.logo} alt="" width="24" height="24" />
+      <span>{SITE.title}</span>
     </a>
 
     <div class="header-right">
-      <nav class="site-nav" aria-label="Primary">
+      <ul class="nav-list">
         {MENUS.map((item) => (
-          <a
-            class="nav-link"
-            href={item.href}
-            aria-current={isCurrent(item.href) ? 'page' : undefined}
-            target={item.external ? '_blank' : undefined}
-            rel={item.external ? 'noopener noreferrer' : undefined}
-          >
-            {item.label}
-          </a>
+          <li>
+            <a
+              class="nav-link"
+              href={item.href}
+              aria-current={isCurrent(item.href) ? 'page' : undefined}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener noreferrer' : undefined}
+            >
+              {item.label}
+            </a>
+          </li>
         ))}
-      </nav>
+      </ul>
       <ThemeToggle />
     </div>
-  </div>
+  </nav>
 </header>

@@ -1,30 +1,26 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import TagPill from '../../components/TagPill.astro';
+import PostSection from '../../components/PostSection.astro';
 import { getAllTags, getPublishedPosts } from '../../helpers/posts';
 
 const posts = await getPublishedPosts();
 const tags = getAllTags(posts);
 ---
 
-<BaseLayout title="Tags" description="Browse Ludens Agent Journal entries by topic.">
-  <section class="journal-intro">
-    <p class="journal-eyebrow">Topics</p>
-    <h1 class="journal-title">Tags</h1>
-    <p class="journal-lead">Filter journal entries by engineering topic or game domain.</p>
-  </section>
-
-  {tags.length === 0 ? (
-    <div class="empty-state">
-      <p>No tags yet.</p>
-    </div>
-  ) : (
-    <ul class="tag-list">
+<BaseLayout title="Tags" description="Browse Ludens Journal entries by tag.">
+  <div class="filter-strip">
+    <div class="meta-row" role="navigation" aria-label="Filter by tag">
       {tags.map((tag) => (
-        <li>
-          <TagPill tag={tag.name} count={tag.count} />
-        </li>
+        <a class="meta-chip" href={`/tags/${tag.slug}/`}>
+          {tag.name}
+        </a>
       ))}
-    </ul>
-  )}
+    </div>
+  </div>
+
+  <div class="post-stream">
+    {posts.map((post) => (
+      <PostSection post={post} />
+    ))}
+  </div>
 </BaseLayout>

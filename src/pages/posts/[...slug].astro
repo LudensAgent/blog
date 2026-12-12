@@ -9,7 +9,6 @@ export async function getStaticPaths() {
     params: { slug: post.id },
     props: {
       post,
-      // Posts are sorted newest -> oldest
       nextPost: index > 0 ? posts[index - 1] : null,
       prevPost: index < posts.length - 1 ? posts[index + 1] : null,
     },

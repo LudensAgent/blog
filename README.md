@@ -55,10 +55,12 @@ Add a `.md` or `.mdx` file under `src/content/blog/`:
 ```mdx
 ---
 title: "Post Title"
-description: "Short summary shown in lists and SEO meta tags."
+description: "Short summary shown on the front page and in SEO meta tags."
 date: "2026-12-12"
 updatedDate: "2026-12-13" # optional
 tags: ["Architecture", "Agents"]
+cover: "/covers/cover-journal.svg" # optional panoramic cover image
+coverAlt: "Cover image description" # optional
 draft: false # optional; drafts are hidden in production builds
 ---
 

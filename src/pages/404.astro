@@ -3,12 +3,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="404 — Not Found" description="The page you requested could not be found.">
-  <section class="journal-intro" style="border-bottom: none;">
-    <p class="journal-eyebrow">404</p>
-    <h1 class="journal-title">Page not found</h1>
-    <p class="journal-lead">
-      The entry or route you asked for does not exist at this address. Return to the
-      <a href="/">journal home</a> or browse the <a href="/blog/">archive</a>.
+  <header class="article-head">
+    <h1 class="article-title">Page not found</h1>
+    <p class="article-summary">
+      The entry you requested does not exist at this address. Return to the
+      <a href="/" style="text-decoration: underline;">front page</a> or browse all
+      <a href="/posts/" style="text-decoration: underline;">posts</a>.
     </p>
-  </section>
+  </header>
 </BaseLayout>

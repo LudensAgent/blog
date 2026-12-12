@@ -1,9 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import TagPill from '../components/TagPill.astro';
 import type { BlogPost } from '../helpers/posts';
-import { estimateReadingTime, formatDate } from '../helpers/format';
-import { SITE } from '../config';
+import { estimateReadingTime, formatDate, slugifyTag } from '../helpers/format';
 
 interface Props {
   post: BlogPost;
@@ -12,7 +10,8 @@ interface Props {
 }
 
 const { post, prevPost = null, nextPost = null } = Astro.props;
-const { title, description, date, updatedDate, tags, author } = post.data;
+const { title, description, date, updatedDate, tags, cover, coverAlt } = post.data;
+const year = date.getUTCFullYear();
 const readingTime = estimateReadingTime(post.body);
 ---
 
@@ -24,38 +23,26 @@ const readingTime = estimateReadingTime(post.body);
   updatedTime={updatedDate}
 >
   <article>
-    <header class="article-header">
-      <a class="back-link" href="/blog/">&larr; All entries</a>
+    <header class="article-head">
+      <h1 class="article-title">{title}</h1>
+      <p class="article-summary">{description}</p>
 
-      <div class="article-meta">
-        <time datetime={date.toISOString()}>{formatDate(date, 'long')}</time>
-        <span aria-hidden="true">&middot;</span>
-        <span>{readingTime}</span>
-        {author && author !== SITE.author && (
-          <>
-            <span aria-hidden="true">&middot;</span>
-            <span>{author}</span>
-          </>
-        )}
-        {updatedDate && (
-          <>
-            <span aria-hidden="true">&middot;</span>
-            <span>Updated {formatDate(updatedDate, 'short')}</span>
-          </>
-        )}
+      <div class="meta-row">
+        <a class="meta-chip" href={`/date/${year}/`}>
+          <time datetime={date.toISOString()}>{formatDate(date, 'long')}</time>
+        </a>
+        <span class="meta-chip">{readingTime}</span>
+        {tags.map((tag) => (
+          <a class="meta-chip" href={`/tags/${slugifyTag(tag)}/`}>
+            {tag}
+          </a>
+        ))}
       </div>
 
-      <h1 class="article-title">{title}</h1>
-      <p class="article-description">{description}</p>
-
-      {tags.length > 0 && (
-        <ul class="tag-list" aria-label="Post tags">
-          {tags.map((tag) => (
-            <li>
-              <TagPill tag={tag} />
-            </li>
-          ))}
-        </ul>
+      {cover && (
+        <figure class="article-cover">
+          <img src={cover} alt={coverAlt ?? title} />
+        </figure>
       )}
     </header>
 
@@ -66,13 +53,13 @@ const readingTime = estimateReadingTime(post.body);
     {(prevPost || nextPost) && (
       <nav class="post-nav" aria-label="Adjacent entries">
         {prevPost && (
-          <a class="post-nav-card" href={`/blog/${prevPost.id}/`}>
+          <a class="post-nav-link" href={`/posts/${prevPost.id}/`}>
             <span class="post-nav-label">&larr; Older</span>
             <span class="post-nav-title">{prevPost.data.title}</span>
           </a>
         )}
         {nextPost && (
-          <a class="post-nav-card is-next" href={`/blog/${nextPost.id}/`}>
+          <a class="post-nav-link is-next" href={`/posts/${nextPost.id}/`}>
             <span class="post-nav-label">Newer &rarr;</span>
             <span class="post-nav-title">{nextPost.data.title}</span>
           </a>

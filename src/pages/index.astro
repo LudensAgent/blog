@@ -1,34 +1,22 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostListItem from '../components/PostListItem.astro';
+import PostSection from '../components/PostSection.astro';
 import { SITE } from '../config';
-import { getPublishedPosts, groupPostsByYear } from '../helpers/posts';
+import { getPublishedPosts } from '../helpers/posts';
 
 const posts = await getPublishedPosts();
-const grouped = groupPostsByYear(posts);
 ---
 
 <BaseLayout title={SITE.title} description={SITE.description}>
-  <section class="journal-intro">
-    <p class="journal-eyebrow">Ludens Agent &middot; Engineering Journal</p>
-    <h1 class="journal-title">{SITE.title}</h1>
-    <p class="journal-lead">{SITE.description}</p>
-  </section>
-
-  {grouped.length === 0 ? (
+  {posts.length === 0 ? (
     <div class="empty-state">
-      <p>No journal entries published yet. Add an <code>.mdx</code> file in <code>src/content/blog/</code> to get started.</p>
+      <p>No journal entries published yet. Add an <code>.mdx</code> file in <code>src/content/blog/</code>.</p>
     </div>
   ) : (
-    grouped.map(({ year, posts: yearPosts }) => (
-      <section class="year-section" aria-labelledby={`year-${year}`}>
-        <h2 class="year-heading" id={`year-${year}`}>{year}</h2>
-        <ul class="post-list">
-          {yearPosts.map((post) => (
-            <PostListItem post={post} dateStyle="month-day" />
-          ))}
-        </ul>
-      </section>
-    ))
+    <div class="post-stream">
+      {posts.map((post) => (
+        <PostSection post={post} />
+      ))}
+    </div>
   )}
 </BaseLayout>

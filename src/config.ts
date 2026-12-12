@@ -5,18 +5,17 @@ export interface NavItem {
 }
 
 export const SITE = {
-  title: 'Ludens Agent Journal',
-  shortTitle: 'Ludens Journal',
+  title: 'Ludens Journal',
   description:
     'Engineering notes, architecture deep dives, and field reports from building Ludens Agent — a general game agent framework.',
   url: 'https://blog.ludensagent.com',
-  author: 'Ludens Agent Team',
+  author: 'Ludens Agent',
   favicon: '/favicon.svg',
-  logo: '/logo.svg',
-  locale: 'en-US',
+  logo: '/favicon.svg',
+  footerTagline: 'Ludens Agent · Engineering Journal',
   /**
    * New UI Foundations tone variant:
-   * - 'warm'    -> light--warm / dark--warm (editorial paper feel, Journal default)
+   * - 'warm'    -> light--warm / dark--warm (editorial paper feel)
    * - 'cold'    -> light--cold / dark--cold
    * - 'neutral' -> light / dark
    */
@@ -24,17 +23,9 @@ export const SITE = {
 };
 
 export const MENUS: NavItem[] = [
-  { label: 'Journal', href: '/' },
-  { label: 'Archive', href: '/blog/' },
+  { label: 'Posts', href: '/posts/' },
   { label: 'Tags', href: '/tags/' },
   { label: 'About', href: '/about/' },
-  { label: 'Website', href: 'https://ludensagent.com', external: true },
-  { label: 'GitHub', href: 'https://github.com/LudensAgent', external: true },
-];
-
-export const FOOTER_LINKS: NavItem[] = [
-  { label: 'RSS', href: '/rss.xml' },
-  { label: 'Sitemap', href: '/sitemap-index.xml' },
-  { label: 'Ludens Agent', href: 'https://ludensagent.com', external: true },
-  { label: 'GitHub', href: 'https://github.com/LudensAgent', external: true },
+  { label: 'Website ↗', href: 'https://ludensagent.com', external: true },
+  { label: 'GitHub ↗', href: 'https://github.com/LudensAgent', external: true },
 ];
