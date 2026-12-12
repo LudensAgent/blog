@@ -4,57 +4,19 @@ import { estimateReadingTime, formatDate, slugifyTag } from '../helpers/format';
 
 interface Props {
   post: BlogPost;
-  issueNumber?: number;
 }
 
-const { post, issueNumber } = Astro.props;
+const { post } = Astro.props;
 const year = post.data.date.getUTCFullYear();
 const postUrl = `/posts/${post.id}/`;
 const readingTime = estimateReadingTime(post.body);
-const formattedIssue =
-  typeof issueNumber === 'number' ? String(issueNumber).padStart(2, '0') : null;
 ---
 
-<article class:list={['entry-row', { 'no-cover': !post.data.cover }]}>
-  <div class="entry-body">
-    <div class="entry-telemetry">
-      {formattedIssue && (
-        <>
-          <span class="entry-index">#{formattedIssue}</span>
-          <span aria-hidden="true">&middot;</span>
-        </>
-      )}
-      <a href={`/date/${year}/`}>
-        <time datetime={post.data.date.toISOString()}>
-          {formatDate(post.data.date, 'short')}
-        </time>
-      </a>
-      <span aria-hidden="true">&middot;</span>
-      <span>{readingTime}</span>
-    </div>
-
-    <a class="entry-title-link" href={postUrl}>
-      <h2 class="entry-title">{post.data.title}</h2>
-      <span class="entry-arrow" aria-hidden="true">&rarr;</span>
-    </a>
-
-    <p class="entry-summary">{post.data.description}</p>
-
-    {post.data.tags.length > 0 && (
-      <div class="entry-tags">
-        {post.data.tags.map((tag) => (
-          <a class="tag-link" href={`/tags/${slugifyTag(tag)}/`}>
-            {tag}
-          </a>
-        ))}
-      </div>
-    )}
-  </div>
-
+<article class="post-entry">
   {post.data.cover && (
-    <a class="entry-thumb-link" href={postUrl} aria-label={post.data.title}>
+    <a class="entry-banner-link" href={postUrl} aria-label={post.data.title}>
       <img
-        class="entry-thumb"
+        class="entry-banner"
         src={post.data.cover}
         alt={post.data.coverAlt ?? post.data.title}
         loading="lazy"
@@ -62,4 +24,30 @@ const formattedIssue =
       />
     </a>
   )}
+
+  <div class="entry-text">
+    <a class="entry-title-link" href={postUrl}>
+      <h2 class="entry-title">{post.data.title}</h2>
+    </a>
+
+    <a href={postUrl}>
+      <p class="entry-summary">{post.data.description}</p>
+    </a>
+
+    <div class="entry-meta">
+      <a href={`/date/${year}/`}>
+        <time datetime={post.data.date.toISOString()}>
+          {formatDate(post.data.date, 'long')}
+        </time>
+      </a>
+      <span class="meta-sep" aria-hidden="true">&middot;</span>
+      <span>{readingTime}</span>
+      {post.data.tags.map((tag) => (
+        <>
+          <span class="meta-sep" aria-hidden="true">&middot;</span>
+          <a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a>
+        </>
+      ))}
+    </div>
+  </div>
 </article>

@@ -7,13 +7,9 @@ const posts = await getPublishedPosts();
 ---
 
 <BaseLayout title="Entries" description="All published entries from Ludens Agent Blog.">
-  <div class="filter-strip">
-    <h1 class="filter-title">All Entries</h1>
-  </div>
-
   <div class="post-stream">
-    {posts.map((post, index) => (
-      <PostSection post={post} issueNumber={posts.length - index} />
+    {posts.map((post) => (
+      <PostSection post={post} />
     ))}
   </div>
 </BaseLayout>

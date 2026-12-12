@@ -1,30 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-label="Ludens Agent adapter contract architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" width="1280" height="480" role="img" aria-label="Soft atmospheric mist and orbital wave">
   <defs>
-    <linearGradient id="lBg2" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#eaf0fa" />
-      <stop offset="100%" stop-color="#dbe6f7" />
+    <linearGradient id="b2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dde7f6" />
+      <stop offset="52%" stop-color="#e8eff9" />
+      <stop offset="100%" stop-color="#f3f6fb" />
     </linearGradient>
-    <radialGradient id="lGlow2" cx="50%" cy="50%" r="52%">
+    <radialGradient id="m1" cx="32%" cy="30%" r="55%">
       <stop offset="0%" stop-color="#427be9" stop-opacity="0.16" />
       <stop offset="100%" stop-color="#427be9" stop-opacity="0" />
     </radialGradient>
+    <radialGradient id="m2" cx="76%" cy="74%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
   </defs>
-  <rect width="960" height="600" fill="url(#lBg2)" />
-  <rect width="960" height="600" fill="url(#lGlow2)" />
-  <!-- Layered contract frames -->
-  <rect x="115" y="135" width="230" height="310" rx="14" fill="#ffffff" fill-opacity="0.82" stroke="#427be9" stroke-opacity="0.28" stroke-width="1.5" />
-  <rect x="365" y="105" width="230" height="370" rx="14" fill="#192538" />
-  <rect x="615" y="135" width="230" height="310" rx="14" fill="#ffffff" fill-opacity="0.82" stroke="#427be9" stroke-opacity="0.28" stroke-width="1.5" />
-  <!-- Signal bridge -->
-  <path d="M230 290 H730" stroke="#427be9" stroke-width="2" stroke-dasharray="7 7" fill="none" />
-  <circle cx="230" cy="290" r="8" fill="#427be9" />
-  <circle cx="480" cy="290" r="11" fill="#77a7ff" stroke="#192538" stroke-width="3" />
-  <circle cx="730" cy="290" r="8" fill="#427be9" />
-  <!-- Telemetry labels -->
-  <g font-family="ui-monospace, monospace" font-size="14" letter-spacing="2">
-    <text x="148" y="182" fill="#5e6e87">SNAPSHOT</text>
-    <text x="405" y="156" fill="#77a7ff">CONTRACT</text>
-    <text x="652" y="182" fill="#5e6e87">EVIDENCE</text>
-    <text x="52" y="546" fill="#5e6e87" fill-opacity="0.85">ARCHITECTURE // WORLD ADAPTERS</text>
+  <rect width="1280" height="480" fill="url(#b2)" />
+  <rect width="1280" height="480" fill="url(#m1)" />
+  <rect width="1280" height="480" fill="url(#m2)" />
+  <path d="M0 325 C280 230, 520 385, 840 285 C1030 225, 1160 275, 1280 250 L1280 480 L0 480 Z" fill="#ffffff" fill-opacity="0.55" />
+  <g fill="none" stroke="#427be9" stroke-opacity="0.22" stroke-width="1.2">
+    <path d="M120 245 Q420 155 680 245 T1160 225" />
+    <path d="M120 272 Q420 182 680 272 T1160 252" stroke-dasharray="5 9" stroke-opacity="0.16" />
   </g>
+  <circle cx="420" cy="200" r="4.5" fill="#427be9" fill-opacity="0.55" />
+  <circle cx="910" cy="260" r="4.5" fill="#427be9" fill-opacity="0.4" />
 </svg>

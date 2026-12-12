@@ -23,35 +23,29 @@ const readingTime = estimateReadingTime(post.body);
   updatedTime={updatedDate}
 >
   <article class="article-wrap">
-    <a class="back-link" href="/posts/">&larr; All entries</a>
-
     <header class="article-head">
-      <div class="entry-telemetry">
-        <a href={`/date/${year}/`}>
-          <time datetime={date.toISOString()}>{formatDate(date, 'long')}</time>
-        </a>
-        <span aria-hidden="true">&middot;</span>
-        <span>{readingTime}</span>
-        {updatedDate && (
-          <>
-            <span aria-hidden="true">&middot;</span>
-            <span>Updated {formatDate(updatedDate, 'short')}</span>
-          </>
-        )}
-      </div>
-
       <h1 class="article-title">{title}</h1>
       <p class="article-summary">{description}</p>
 
-      {tags.length > 0 && (
-        <div class="entry-tags">
-          {tags.map((tag) => (
-            <a class="tag-link" href={`/tags/${slugifyTag(tag)}/`}>
-              {tag}
-            </a>
-          ))}
-        </div>
-      )}
+      <div class="entry-meta">
+        <a href={`/date/${year}/`}>
+          <time datetime={date.toISOString()}>{formatDate(date, 'long')}</time>
+        </a>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>{readingTime}</span>
+        {updatedDate && (
+          <>
+            <span class="meta-sep" aria-hidden="true">&middot;</span>
+            <span>Updated {formatDate(updatedDate, 'short')}</span>
+          </>
+        )}
+        {tags.map((tag) => (
+          <>
+            <span class="meta-sep" aria-hidden="true">&middot;</span>
+            <a href={`/tags/${slugifyTag(tag)}/`}>{tag}</a>
+          </>
+        ))}
+      </div>
 
       {cover && (
         <figure class="article-cover">
