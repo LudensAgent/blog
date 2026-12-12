@@ -25,9 +25,8 @@ export const SITE = {
 };
 
 export const MENUS: NavItem[] = [
-  { label: 'Entries', href: '/posts/' },
+  { label: 'Posts', href: '/posts/' },
   { label: 'Tags', href: '/tags/' },
   { label: 'About', href: '/about/' },
-  { label: 'ludensagent.com ↗', href: 'https://ludensagent.com', external: true },
-  { label: 'GitHub ↗', href: 'https://github.com/LudensAgent', external: true },
+  { label: 'Website ↗', href: 'https://ludensagent.com', external: true },
 ];
