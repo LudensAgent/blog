@@ -3,6 +3,7 @@
 @import '@fontsource-variable/plus-jakarta-sans';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
+@import 'katex/dist/katex.min.css';
 
 /* Ludens Agent calm editorial palette layered over @new-ui/foundations */
 :root {
@@ -99,7 +100,8 @@ html {
   color: var(--ink);
   font-family: var(--font-serif);
   font-optical-sizing: auto;
-  font-size: 16px;
+  /* Fluid root scale: stays 16px on mobile/small laptops, scales smoothly to ~20px on 4K@125% (3072px) */
+  font-size: clamp(16px, calc(13.8px + 0.21vw), 21px);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
@@ -171,14 +173,14 @@ a {
 }
 
 .brand-mark {
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 1.7rem;
+  height: 1.7rem;
   object-fit: contain;
 }
 
 .brand-name {
   font-family: var(--font-serif);
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -188,14 +190,14 @@ a {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 1.1rem;
 }
 
 .nav-list {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: clamp(0.85rem, 1.8vw, 1.35rem);
+  gap: clamp(0.95rem, 1.8vw, 1.45rem);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -203,7 +205,7 @@ a {
 
 .nav-link {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.88rem;
   font-weight: 400;
   color: var(--muted);
 }
@@ -306,8 +308,8 @@ html:not([data-color-mode='dark']) .theme-toggle .icon-sun {
 
 .entry-summary {
   font-family: var(--font-serif);
-  font-size: clamp(1.04rem, 1.4vw, 1.12rem);
-  line-height: 1.65;
+  font-size: clamp(1.08rem, 1.4vw, 1.18rem);
+  line-height: 1.68;
   color: var(--muted);
   max-width: 68ch;
 }
@@ -319,7 +321,7 @@ html:not([data-color-mode='dark']) .theme-toggle .icon-sun {
   gap: 0.35rem 0.65rem;
   margin-top: 0.25rem;
   font-family: var(--font-ui);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   color: var(--faint);
 }
 
@@ -346,7 +348,7 @@ html:not([data-color-mode='dark']) .theme-toggle .icon-sun {
   align-items: center;
   gap: 0.45rem;
   font-family: var(--font-ui);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   color: var(--faint);
   flex-shrink: 0;
 }
@@ -384,6 +386,7 @@ article[data-post-lang='zh'] [data-lang-pane='en'] {
 }
 
 [data-lang-pane='zh'].prose {
+  font-size: clamp(1.06rem, 1.18vw, 1.13rem);
   line-height: 1.92;
   letter-spacing: 0.01em;
 }
@@ -471,7 +474,7 @@ article[data-post-lang='zh'] [data-lang-pane='en'] {
 /* Gentle Literary Editorial Prose (no underlines) */
 .prose {
   font-family: var(--font-serif);
-  font-size: clamp(1.08rem, 1.3vw, 1.16rem);
+  font-size: clamp(1.12rem, 1.28vw, 1.2rem);
   line-height: 1.85;
   color: var(--ink);
 }
@@ -482,7 +485,7 @@ article[data-post-lang='zh'] [data-lang-pane='en'] {
 
 .prose h2 {
   font-family: var(--font-serif);
-  font-size: clamp(1.45rem, 2.4vw, 1.7rem);
+  font-size: clamp(1.5rem, 2.4vw, 1.78rem);
   line-height: 1.28;
   font-weight: 500;
   letter-spacing: -0.015em;
@@ -492,7 +495,7 @@ article[data-post-lang='zh'] [data-lang-pane='en'] {
 
 .prose h3 {
   font-family: var(--font-serif);
-  font-size: 1.25rem;
+  font-size: 1.32rem;
   line-height: 1.35;
   font-weight: 500;
   margin-top: 2.1rem;
@@ -560,6 +563,109 @@ html[data-color-mode='dark'] .astro-code span {
   margin-block: 2rem;
 }
 
+/* Vector diagram figures */
+.blog-figure {
+  margin-block: 2.25rem;
+}
+
+.blog-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.blog-figure figcaption {
+  margin-top: 0.7rem;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* Data tables in long-form technical posts */
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin-block: 1.75rem;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.prose thead th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1.5px solid var(--line);
+  white-space: nowrap;
+}
+
+.prose tbody td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  vertical-align: top;
+}
+
+.prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.prose table code {
+  font-size: 0.85em;
+}
+
+/* KaTeX math display blocks */
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.5rem;
+  margin-block: 1.5rem;
+}
+
+.prose .katex {
+  font-size: 1.02em;
+}
+
+/* GFM Footnotes */
+.prose .footnotes {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  line-height: 1.68;
+  color: var(--muted);
+}
+
+.prose .footnotes h2 {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.prose .footnotes ol {
+  padding-left: 1.25rem;
+}
+
+.prose .footnotes li {
+  margin-top: 0.35rem;
+}
+
+.prose sup a[data-footnote-ref] {
+  font-family: var(--font-mono);
+  font-size: 0.72em;
+  padding-inline: 0.1em;
+}
+
 /* Prev / Next — pure whitespace, no border lines */
 .post-nav {
   margin-top: 4rem;
@@ -583,13 +689,13 @@ html[data-color-mode='dark'] .astro-code span {
 
 .post-nav-label {
   font-family: var(--font-ui);
-  font-size: 0.76rem;
+  font-size: 0.84rem;
   color: var(--faint);
 }
 
 .post-nav-title {
   font-family: var(--font-serif);
-  font-size: 1.08rem;
+  font-size: 1.12rem;
   color: var(--ink);
   transition: color var(--duration-150, 150ms) var(--ease-out, ease-out);
 }
@@ -610,7 +716,7 @@ html[data-color-mode='dark'] .astro-code span {
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
   font-family: var(--font-ui);
-  font-size: 0.78rem;
+  font-size: 0.86rem;
   color: var(--faint);
 }
 

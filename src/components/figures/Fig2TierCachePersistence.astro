@@ -1,0 +1,215 @@
+---
+interface Props {
+  lang?: 'en' | 'zh';
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+
+const probes = [
+  { step: '①', topZh: '关思考', topEn: 'off', subZh: '首次', subEn: '1st', val: 0.0, tone: 'cold' },
+  { step: '②', topZh: '关思考', topEn: 'off', subZh: '重复', subEn: 'repeat', val: 99.5, tone: 'hit' },
+  { step: '③', topZh: '切 low', topEn: '→low', subZh: '新档', subEn: 'new', val: 0.0, tone: 'cold' },
+  { step: '④', topZh: 'low', topEn: 'low', subZh: '重复', subEn: 'repeat', val: 99.4, tone: 'hit' },
+  { step: '⑤', topZh: '切 high', topEn: '→high', subZh: '新档', subEn: 'new', val: 0.0, tone: 'cold' },
+  { step: '⑥', topZh: '切 max', topEn: '→max', subZh: '新档', subEn: 'new', val: 0.0, tone: 'cold' },
+  { step: '⑦', topZh: '回 low', topEn: '←low', subZh: '复用', subEn: 'reuse', val: 99.4, tone: 'reuse' },
+  { step: '⑧', topZh: '改尾部', topEn: 'tail', subZh: '保缓存', subEn: 'edit', val: 97.7, tone: 'tail' },
+];
+
+const persistGroups = [
+  { labelZh: '关闭思考', labelEn: 'Disabled', vals: [52.8, 5.6, 77.8] },
+  { labelZh: 'low（无约束）', labelEn: 'low (unguided)', vals: [100, 11.1, 91.7] },
+  { labelZh: 'low + G2', labelEn: 'low + G2', vals: [100, 2.8, 88.9] },
+];
+
+const yTop = 94;
+const yBot = 234;
+const yH = yBot - yTop;
+const yTicks = [0, 25, 50, 75, 100];
+
+const aX0 = 50;
+const aX1 = 420;
+const slotW = (aX1 - aX0) / probes.length;
+const cxOf = (i: number) => +(aX0 + slotW * (i + 0.5)).toFixed(1);
+---
+
+<figure class="blog-figure">
+  <svg
+    viewBox="0 0 860 302"
+    role="img"
+    aria-label={
+      isZh
+        ? '图 2：连续 8 步串行请求在不同推理档位与改尾部提示时的缓存命中率，以及受阻场景下识别根因与写笔记的比例落差'
+        : 'Figure 2: Eight-step serial cache hit probe across reasoning tiers and tail edits, alongside blocked-step diagnosis vs. external note-taking rates'
+    }
+  >
+    <rect x="0.5" y="0.5" width="859" height="301" rx="10" fill="var(--viz-surface)" stroke="var(--viz-grid)" />
+
+    <!-- Panel A -->
+    <g>
+      <text x="18" y="26" font-size="12" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(a) 同一份 36.1k 请求连续 8 步探针：切档清零 vs 回切复用' : '(a) 8-Step Serial Probe on One 36.1k Prompt: Reset vs. Reuse'}
+      </text>
+
+      <!-- Panel A dedicated legend -->
+      <g font-size="10" font-family="var(--font-ui)" fill="var(--muted)">
+        <rect x="18" y="36" width="9" height="9" rx="2" fill="var(--viz-5)" />
+        <text x="31" y="44">{isZh ? '首次切入新档（缓存归零）' : 'New tier (0% reset)'}</text>
+
+        <rect x="166" y="36" width="9" height="9" rx="2" fill="var(--viz-1)" />
+        <text x="179" y="44">{isZh ? '同档复调 / 回切复用' : 'Same tier / return hit'}</text>
+
+        <rect x="304" y="36" width="9" height="9" rx="2" fill="var(--viz-2)" />
+        <text x="317" y="44">{isZh ? '只改尾部提示' : 'Tail prompt edit'}</text>
+      </g>
+
+      <!-- Phase callout brackets above bars -->
+      <g font-size="9" font-family="var(--font-ui)">
+        <!-- Steps 1-6: cold switches -->
+        <line x1={cxOf(0) - 10} y1="62" x2={cxOf(5) + 10} y2="62" stroke="var(--viz-5)" stroke-opacity="0.6" stroke-width="1.2" />
+        <line x1={cxOf(0) - 10} y1="62" x2={cxOf(0) - 10} y2="67" stroke="var(--viz-5)" stroke-opacity="0.6" stroke-width="1.2" />
+        <line x1={cxOf(5) + 10} y1="62" x2={cxOf(5) + 10} y2="67" stroke="var(--viz-5)" stroke-opacity="0.6" stroke-width="1.2" />
+        <text x={(cxOf(0) + cxOf(5)) / 2} y="58" text-anchor="middle" fill="var(--viz-5)">
+          {isZh ? '每次首次切档 → 前缀失配 0%' : 'Each cold tier switch → 0% hit'}
+        </text>
+
+        <!-- Steps 7-8: return + tail edit -->
+        <line x1={cxOf(6) - 12} y1="62" x2={cxOf(7) + 12} y2="62" stroke="var(--viz-2)" stroke-opacity="0.8" stroke-width="1.2" />
+        <line x1={cxOf(6) - 12} y1="62" x2={cxOf(6) - 12} y2="67" stroke="var(--viz-2)" stroke-opacity="0.8" stroke-width="1.2" />
+        <line x1={cxOf(7) + 12} y1="62" x2={cxOf(7) + 12} y2="67" stroke="var(--viz-2)" stroke-opacity="0.8" stroke-width="1.2" />
+        <text x={(cxOf(6) + cxOf(7)) / 2} y="58" text-anchor="middle" fill="var(--viz-2)">
+          {isZh ? '回切 / 改尾保缓存' : 'Reuse / tail kept'}
+        </text>
+      </g>
+
+      {yTicks.map((t) => {
+        const y = +(yBot - (yH * t) / 100).toFixed(1);
+        return (
+          <g>
+            <line x1={aX0} y1={y} x2={aX1} y2={y} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x={aX0 - 6} y={y + 3.5} text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted)">
+              {t}%
+            </text>
+          </g>
+        );
+      })}
+
+      {probes.map((p, i) => {
+        const cx = cxOf(i);
+        const bw = 24;
+        const bh = p.val === 0 ? 4 : (yH * p.val) / 100;
+        const y = yBot - bh;
+        const fill = p.tone === 'cold' ? 'var(--viz-5)' : p.tone === 'tail' ? 'var(--viz-2)' : 'var(--viz-1)';
+        return (
+          <g>
+            <rect x={+(cx - bw / 2).toFixed(1)} y={+y.toFixed(1)} width={bw} height={+bh.toFixed(1)} rx="3" fill={fill} />
+            <text
+              x={cx}
+              y={+(y - 5).toFixed(1)}
+              text-anchor="middle"
+              font-size="9"
+              font-family="var(--font-mono)"
+              font-weight={p.tone === 'cold' ? '600' : '500'}
+              fill={p.tone === 'cold' ? 'var(--viz-5)' : p.tone === 'tail' ? 'var(--viz-2)' : 'var(--ink)'}
+            >
+              {p.val === 0 ? '0%' : `${p.val}%`}
+            </text>
+            <text x={cx} y={yBot + 14} text-anchor="middle" font-size="9.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+              {p.step} {isZh ? p.topZh : p.topEn}
+            </text>
+            <text x={cx} y={yBot + 27} text-anchor="middle" font-size="8.8" font-family="var(--font-ui)" fill="var(--muted)">
+              {isZh ? p.subZh : p.subEn}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1={aX0} y1={yTop} x2={aX0} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={aX0} y1={yBot} x2={aX1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x={(aX0 + aX1) / 2} y="286" text-anchor="middle" font-size="10" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '按时间顺序每隔 1.5s 串行发送（① → ⑧）' : 'Sent serially every 1.5s in order (① → ⑧)'}
+      </text>
+    </g>
+
+    <!-- Subtle vertical separator between Panel A and Panel B -->
+    <line x1="438" y1="18" x2="438" y2="286" stroke="var(--viz-grid)" stroke-width="1" />
+
+    <!-- Panel B -->
+    <g>
+      <text x="454" y="26" font-size="12" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(b) 探索受阻现场：看懂根因 vs 主动落盘留痕' : '(b) Blocked Exploration: Diagnosis vs. Saved Notes'}
+      </text>
+
+      <!-- Panel B dedicated legend -->
+      <g font-size="10" font-family="var(--font-ui)" fill="var(--muted)">
+        <rect x="454" y="36" width="9" height="9" rx="2" fill="var(--viz-1)" />
+        <text x="467" y="44">{isZh ? '当轮看懂根因' : 'Identified cause'}</text>
+
+        <rect x="556" y="36" width="9" height="9" rx="2" fill="var(--viz-5)" />
+        <text x="569" y="44">{isZh ? '主动写持久笔记' : 'Wrote notes'}</text>
+
+        <rect x="668" y="36" width="9" height="9" rx="2" fill="var(--viz-2)" />
+        <text x="681" y="44">{isZh ? '留下可见短句' : 'Left visible text'}</text>
+      </g>
+
+      {yTicks.map((t) => {
+        const y = +(yBot - (yH * t) / 100).toFixed(1);
+        return (
+          <g>
+            <line x1="486" y1={y} x2="838" y2={y} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x="480" y={y + 3.5} text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted)">
+              {t}%
+            </text>
+          </g>
+        );
+      })}
+
+      {persistGroups.map((grp, gi) => {
+        const gW = (838 - 492) / persistGroups.length;
+        const gCx = 492 + gW * (gi + 0.5);
+        const bw = 24;
+        const gap = 5;
+        const colors = ['var(--viz-1)', 'var(--viz-5)', 'var(--viz-2)'];
+        return (
+          <g>
+            {grp.vals.map((v, vi) => {
+              const bx = gCx + (vi - 1) * (bw + gap) - bw / 2;
+              const bh = (yH * v) / 100;
+              const by = yBot - bh;
+              return (
+                <g>
+                  <rect x={+bx.toFixed(1)} y={+by.toFixed(1)} width={bw} height={+bh.toFixed(1)} rx="3" fill={colors[vi]} />
+                  <text
+                    x={+(bx + bw / 2).toFixed(1)}
+                    y={+(by - 5).toFixed(1)}
+                    text-anchor="middle"
+                    font-size="9.5"
+                    font-family="var(--font-mono)"
+                    fill={vi === 1 ? 'var(--viz-5)' : 'var(--ink)'}
+                  >
+                    {v === 100 ? '100%' : `${v}%`}
+                  </text>
+                </g>
+              );
+            })}
+            <text x={+gCx.toFixed(1)} y={yBot + 17} text-anchor="middle" font-size="10" font-family="var(--font-ui)" fill="var(--ink)">
+              {isZh ? grp.labelZh : grp.labelEn}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1="486" y1={yTop} x2="486" y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1="486" y1={yBot} x2="838" y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x="662" y="286" text-anchor="middle" font-size="10" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '推理配置（6 个真实受阻现场，每组 N = 36）' : 'Reasoning config (6 blocked snapshots, N = 36 / group)'}
+      </text>
+    </g>
+  </svg>
+  <figcaption>
+    {isZh
+      ? '图 2：(a) 用同一份 ~36.1k Token 请求每隔 1.5s 串行发送 8 步：首次切入任意新推理档位都会让缓存命中归零（①③⑤⑥），但回切早先用过的 low 档会立刻恢复 99.4% 命中（⑦），且在同档下改写末尾提示仍保留 97.7% 缓存（⑧）；(b) 6 个探索受阻现场下，模型当轮看懂根因、主动写持久化笔记与留下可见短句的比例对比（每组 N=36，共 108 次调用）。'
+      : 'Figure 2: (a) Eight serial probes spaced 1.5s apart on one ~36.1k-token prompt: every cold switch into a new reasoning tier resets cache hits to 0% (①③⑤⑥), returning to an earlier low tier immediately recovers 99.4% (⑦), and editing only the tail prompt preserves 97.7% (⑧); (b) Across 6 blocked-exploration snapshots (N=36 per group, 108 calls), models diagnose the blockage 100% of the time with low reasoning yet rarely write persistent notes unprompted.'}
+  </figcaption>
+</figure>

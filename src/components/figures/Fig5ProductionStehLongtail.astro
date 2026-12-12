@@ -1,0 +1,186 @@
+---
+import data from '../../data/prefix-caching-figures.json';
+
+interface Props {
+  lang?: 'en' | 'zh';
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+
+const yTop = 66;
+const yBot = 228;
+const yH = yBot - yTop;
+
+// Panel A: 10 runs STEH stacked + STEA line
+const xL0 = 48;
+const xL1 = 424;
+const slotW = (xL1 - xL0) / data.fig5_bars.length;
+const barW = 20;
+const stehY = (v: number) => +(yBot - (yH * v) / 4.0).toFixed(1);
+const steaY = (v: number) => +(yBot - (yH * (v - 5.0)) / 5.0).toFixed(1);
+const cxOf = (i: number) => +(xL0 + slotW * (i + 0.5)).toFixed(1);
+const steaPoints = data.fig5_bars.map((b, i) => `${cxOf(i)},${steaY(b.stea)}`).join(' ');
+
+// Panel B: CCDF curves (x = 0..2750, y = 0..100%)
+const xR0 = 516;
+const xR1 = 834;
+const xRW = xR1 - xR0;
+const xMax = 2750;
+const ccdfX = (v: number) => +(xR0 + (xRW * v) / xMax).toFixed(1);
+const ccdfY = (v: number) => +(yBot - (yH * v) / 100).toFixed(1);
+
+const g1Line = data.fig5_g1.map((p) => `${ccdfX(p[0])},${ccdfY(p[1])}`).join(' ');
+const g2Line = data.fig5_g2.map((p) => `${ccdfX(p[0])},${ccdfY(p[1])}`).join(' ');
+const g1Area = `M ${ccdfX(0)},${yBot} L ${g1Line} L ${ccdfX(2750)},${yBot} Z`;
+const g2Area = `M ${ccdfX(0)},${yBot} L ${g2Line} L ${ccdfX(2750)},${yBot} Z`;
+const x1000 = ccdfX(1000);
+---
+
+<figure class="blog-figure">
+  <svg
+    viewBox="0 0 860 288"
+    role="img"
+    aria-label={
+      isZh
+        ? '图 5：10 场连续实机运行 STEH 与 STEA 演变，以及线上万次 Fast 调用思考长尾 CCDF 收敛'
+        : 'Figure 5: 10-run production STEH and STEA evolution alongside Fast-tier reasoning tail CCDF convergence'
+    }
+  >
+    <rect x="0.5" y="0.5" width="859" height="287" rx="10" fill="var(--viz-surface)" stroke="var(--viz-grid)" />
+
+    <!-- Legend -->
+    <g font-size="10.5" font-family="var(--font-ui)" fill="var(--muted)">
+      <rect x="364" y="14" width="10" height="10" rx="2" fill="var(--viz-1)" />
+      <text x="378" y="23">0.02×Hit</text>
+
+      <rect x="438" y="14" width="10" height="10" rx="2" fill="var(--viz-2)" />
+      <text x="452" y="23">1.00×Miss</text>
+
+      <rect x="520" y="14" width="10" height="10" rx="2" fill="var(--viz-4)" />
+      <text x="534" y="23">4.00×Out</text>
+
+      <line x1="598" y1="19" x2="616" y2="19" stroke="var(--ink)" stroke-width="1.8" />
+      <text x="621" y="23">STEA</text>
+
+      <line x1="664" y1="19" x2="682" y2="19" stroke="var(--viz-5)" stroke-width="2" />
+      <text x="687" y="23">{isZh ? '线上 G1' : 'Prod G1'}</text>
+
+      <line x1="744" y1="19" x2="762" y2="19" stroke="var(--viz-2)" stroke-width="2" />
+      <text x="767" y="23">{isZh ? '线上 G2' : 'Prod G2'}</text>
+    </g>
+
+    <!-- Panel A: 10-run STEH + STEA -->
+    <g>
+      <text x="20" y="46" font-size="12.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(a) 连续 10 场 STEH 构成与单动作开销 (83.8h)' : '(a) 10-Run STEH Breakdown & Per-Action STEA (83.8h)'}
+      </text>
+
+      {[0, 1, 2, 3, 4].map((v, idx) => {
+        const y = stehY(v);
+        const steaTick = (5.0 + idx * 1.25).toFixed(1);
+        return (
+          <g>
+            <line x1={xL0} y1={y} x2={xL1} y2={y} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x={xL0 - 6} y={y + 3.5} text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted)">
+              {v.toFixed(1)}
+            </text>
+            <text x={xL1 + 5} y={y + 3.5} text-anchor="start" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted)">
+              {steaTick}k
+            </text>
+          </g>
+        );
+      })}
+
+      {data.fig5_bars.map((b, i) => {
+        const cx = cxOf(i);
+        const x = +(cx - barW / 2).toFixed(1);
+        const yHit = stehY(b.hit);
+        const yMiss = stehY(b.hit + b.miss);
+        const yOut = stehY(b.hit + b.miss + b.out);
+        return (
+          <g>
+            <rect x={x} y={yHit} width={barW} height={+(yBot - yHit).toFixed(1)} fill="var(--viz-1)" />
+            <rect x={x} y={yMiss} width={barW} height={+(yHit - yMiss).toFixed(1)} fill="var(--viz-2)" fill-opacity="0.82" />
+            <rect x={x} y={yOut} width={barW} height={+(yMiss - yOut).toFixed(1)} rx="2" fill="var(--viz-4)" fill-opacity="0.88" />
+            <text x={cx} y={yOut - 5} text-anchor="middle" font-size="9" font-family="var(--font-mono)" fill="var(--ink)">
+              {b.label.toFixed(2)}
+            </text>
+            <text x={cx} y={yBot + 14} text-anchor="middle" font-size="8.5" font-family="var(--font-mono)" fill="var(--ink)">
+              {b.id}
+            </text>
+            <text x={cx} y={yBot + 26} text-anchor="middle" font-size="8.5" font-family="var(--font-ui)" fill="var(--muted)">
+              {isZh ? b.stageZh : b.stageEn}
+            </text>
+          </g>
+        );
+      })}
+
+      <polyline points={steaPoints} fill="none" stroke="var(--ink)" stroke-width="1.8" />
+      {data.fig5_bars.map((b, i) => (
+        <circle cx={cxOf(i)} cy={steaY(b.stea)} r="3.4" fill="var(--ink)" stroke="var(--viz-surface)" stroke-width="1.4" />
+      ))}
+
+      <line x1={xL0} y1={yTop} x2={xL0} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={xL1} y1={yTop} x2={xL1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={xL0} y1={yBot} x2={xL1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x={(xL0 + xL1) / 2} y="274" text-anchor="middle" font-size="10" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '左轴堆叠柱 = STEH (M ETok/h) · 右轴折线 = STEA (k ETok/Act)' : 'Left stack = STEH (M ETok/h) · right line = STEA (k ETok/Act)'}
+      </text>
+    </g>
+
+    <!-- Panel B: CCDF -->
+    <g>
+      <text x="484" y="46" font-size="12.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(b) 线上 Fast 档思考长尾分布 CCDF' : '(b) Production Fast-Tier Reasoning Tail CCDF'}
+      </text>
+
+      {[0, 25, 50, 75, 100].map((t) => {
+        const y = ccdfY(t);
+        return (
+          <g>
+            <line x1={xR0} y1={y} x2={xR1} y2={y} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x={xR0 - 6} y={y + 3.5} text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted)">
+              {t}%
+            </text>
+          </g>
+        );
+      })}
+
+      <path d={g1Area} fill="var(--viz-5)" fill-opacity="0.12" />
+      <path d={g2Area} fill="var(--viz-2)" fill-opacity="0.16" />
+      <polyline points={g1Line} fill="none" stroke="var(--viz-5)" stroke-width="2" />
+      <polyline points={g2Line} fill="none" stroke="var(--viz-2)" stroke-width="2" />
+
+      <!-- x = 1000 dashed cutoff -->
+      <line x1={x1000} y1={yTop} x2={x1000} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.2" stroke-dasharray="4 3" />
+
+      <circle cx={x1000} cy={ccdfY(11.3)} r="4" fill="var(--viz-5)" stroke="var(--viz-surface)" stroke-width="1.2" />
+      <text x={x1000 + 8} y={ccdfY(11.3) - 3} font-size="10" font-family="var(--font-mono)" font-weight="600" fill="var(--viz-5)">
+        G1: 11.3%
+      </text>
+
+      <circle cx={x1000} cy={ccdfY(1.5)} r="4" fill="var(--viz-2)" stroke="var(--viz-surface)" stroke-width="1.2" />
+      <text x={x1000 + 8} y={ccdfY(1.5) - 2} font-size="10" font-family="var(--font-mono)" font-weight="600" fill="var(--viz-2)">
+        G2: 1.5%
+      </text>
+
+      {[0, 500, 1000, 1500, 2000, 2500].map((v) => (
+        <text x={ccdfX(v)} y={yBot + 15} text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted)">
+          {v}
+        </text>
+      ))}
+
+      <line x1={xR0} y1={yTop} x2={xR0} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={xR0} y1={yBot} x2={xR1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x={(xR0 + xR1) / 2} y="274" text-anchor="middle" font-size="10" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '思考阈值 x (rTok) — 纵轴为 P(rTok > x)' : 'Reasoning threshold x (rTok) — Y-axis P(rTok > x)'}
+      </text>
+    </g>
+  </svg>
+  <figcaption>
+    {isZh
+      ? '图 5：(a) 10 场实机运行的 STEH 三分项堆叠柱（左轴）与单动作消耗 STEA 折线（右轴）；(b) 切换前 G1 场次（2,274 次 Fast 调用）与完全切到 G2 后两场（共 8,558 次 Fast 调用）的思考长度超长尾 CCDF 对比（>1,000 rTok 占比从 11.3% 降至 1.5%）。'
+      : 'Figure 5: (a) 10-run production STEH stacked breakdown (left axis) and per-action STEA trajectory (right axis); (b) Production Fast-tier reasoning tail CCDF comparing G1 (2,274 calls) vs. G2 (8,558 calls), reducing >1,000 rTok calls from 11.3% to 1.5%.'}
+  </figcaption>
+</figure>

@@ -1,0 +1,100 @@
+---
+interface Props {
+  lang?: 'en' | 'zh';
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+---
+
+<figure class="blog-figure">
+  <svg
+    viewBox="0 0 840 212"
+    role="img"
+    aria-label={
+      isZh
+        ? '静态在前、动态在后的前缀缓存请求排布示意图'
+        : 'Static-first, dynamic-last prompt prefix caching layout diagram'
+    }
+  >
+    <rect x="0.5" y="0.5" width="839" height="211" rx="10" fill="var(--viz-surface)" stroke="var(--viz-grid)" />
+
+    <text x="20" y="26" font-size="11" font-family="var(--font-mono)" fill="var(--muted)">
+      {isZh ? '请求序列排布 · 静态前缀在前，动态上下文在后' : 'PROMPT SEQUENCE LAYOUT · STATIC PREFIX FIRST, DYNAMIC TAIL LAST'}
+    </text>
+
+    <!-- Block 1: Fixed Cache Head -->
+    <rect x="20" y="42" width="290" height="84" rx="8" fill="var(--viz-1-fill)" stroke="var(--viz-1)" stroke-width="1.5" />
+    <text x="34" y="63" font-size="11.5" font-family="var(--font-mono)" font-weight="600" fill="var(--viz-1)">
+      [system1] + [system2] + [tools[]]
+    </text>
+    <text x="34" y="83" font-size="12" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+      {isZh ? '固定缓存头（跨轮零变动）' : 'Immutable Cache Head (0 Drift)'}
+    </text>
+    <text x="34" y="102" font-size="11" font-family="var(--font-ui)" fill="var(--muted)">
+      {isZh ? '静态身份 · 运行规则 · 完整工具定义' : 'Static identity · runtime rules · full tool schemas'}
+    </text>
+    <text x="34" y="117" font-size="10.5" font-family="var(--font-mono)" fill="var(--viz-1)">
+      {isZh ? '0.02× 缓存命中' : '0.02× cached read'}
+    </text>
+
+    <!-- Connector 1 -->
+    <line x1="310" y1="84" x2="332" y2="84" stroke="var(--viz-edge)" stroke-width="1.5" />
+    <polygon points="332,80 340,84 332,88" fill="var(--viz-edge)" />
+
+    <!-- Block 2: Append-Only History + Overlay Pins -->
+    <rect x="342" y="42" width="268" height="84" rx="8" fill="var(--viz-2-fill)" stroke="var(--viz-2-border)" stroke-width="1.5" />
+    <text x="356" y="63" font-size="11.5" font-family="var(--font-mono)" font-weight="600" fill="var(--viz-2)">
+      [history[]] + [overlay pins]
+    </text>
+    <text x="356" y="83" font-size="12" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+      {isZh ? '只追加历史 + 状态补丁槽' : 'Append-Only History + Pin Slots'}
+    </text>
+    <text x="356" y="102" font-size="11" font-family="var(--font-ui)" fill="var(--muted)">
+      {isZh ? '超限批量裁回 H→L，留足追加缓冲' : 'Batch trim H→L on overflow for headroom'}
+    </text>
+    <text x="356" y="117" font-size="10.5" font-family="var(--font-mono)" fill="var(--viz-2)">
+      {isZh ? '约 40k 暖前缀' : '~40k warm prefix'}
+    </text>
+
+    <!-- Connector 2 -->
+    <line x1="610" y1="84" x2="632" y2="84" stroke="var(--viz-edge)" stroke-width="1.5" />
+    <polygon points="632,80 640,84 632,88" fill="var(--viz-edge)" />
+
+    <!-- Block 3: Ephemeral Tail -->
+    <rect x="642" y="42" width="178" height="84" rx="8" fill="var(--viz-4-fill)" stroke="var(--viz-4-border)" stroke-width="1.5" />
+    <text x="655" y="63" font-size="11.5" font-family="var(--font-mono)" font-weight="600" fill="var(--viz-4)">
+      &lt;runtime_context&gt;
+    </text>
+    <text x="655" y="83" font-size="12" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+      {isZh ? '临时末尾 user' : 'Ephemeral Tail'}
+    </text>
+    <text x="655" y="102" font-size="11" font-family="var(--font-ui)" fill="var(--muted)">
+      {isZh ? '每步重建，不写回历史' : 'Rebuilt each step, dropped'}
+    </text>
+    <text x="655" y="117" font-size="10.5" font-family="var(--font-mono)" fill="var(--viz-4)">
+      {isZh ? '~3k 未命中尾段' : '~3k uncached tail'}
+    </text>
+
+    <!-- Bottom timeline bracket -->
+    <line x1="20" y1="150" x2="610" y2="150" stroke="var(--viz-1)" stroke-width="2" />
+    <line x1="20" y1="145" x2="20" y2="155" stroke="var(--viz-1)" stroke-width="1.5" />
+    <line x1="610" y1="145" x2="610" y2="155" stroke="var(--viz-1)" stroke-width="1.5" />
+    <text x="315" y="170" text-anchor="middle" font-size="11" font-family="var(--font-ui)" fill="var(--viz-1)">
+      {isZh ? '服务端前缀缓存稳定命中区（稳态命中率 91.5%–92.1%）' : 'Server-side KV prefix cache zone (91.5%–92.1% steady hit rate)'}
+    </text>
+
+    <line x1="642" y1="150" x2="820" y2="150" stroke="var(--viz-4)" stroke-width="2" stroke-dasharray="4 3" />
+    <line x1="642" y1="145" x2="642" y2="155" stroke="var(--viz-4)" stroke-width="1.5" />
+    <line x1="820" y1="145" x2="820" y2="155" stroke="var(--viz-4)" stroke-width="1.5" />
+    <text x="731" y="170" text-anchor="middle" font-size="11" font-family="var(--font-ui)" fill="var(--viz-4)">
+      {isZh ? '快照 + 思考提示' : 'Snapshot + guidance'}
+    </text>
+
+    <text x="20" y="196" font-size="10.5" font-family="var(--font-ui)" fill="var(--muted)">
+      {isZh
+        ? '要点：状态变化不改写前缀，工具耐久按 15 分钟合并写入补丁槽；临时末尾承载实时观测与单通思考控制提示。'
+        : 'Key rule: live mutations never touch the prefix; slow state updates append to pin slots while ephemeral tail carries live state and thinking cues.'}
+    </text>
+  </svg>
+</figure>

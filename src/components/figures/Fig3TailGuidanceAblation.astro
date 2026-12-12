@@ -1,0 +1,176 @@
+---
+interface Props {
+  lang?: 'en' | 'zh';
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+
+const rows = [
+  { id: 'C0', zh: 'C0 无约束', en: 'C0 Unguided', p50: 599, mean: 753, p90: 1331, color: 'var(--viz-6)' },
+  { id: 'C1', zh: 'C1 仅禁词', en: 'C1 Ban-Words', p50: 470, mean: 604, p90: 1213, color: 'var(--viz-4)' },
+  { id: 'C2', zh: 'C2 仅清单', en: 'C2 Checklist', p50: 589, mean: 648, p90: 1174, color: 'var(--viz-1)' },
+  { id: 'G1', zh: 'G1 清单+禁词', en: 'G1 Both (Old)', p50: 473, mean: 649, p90: 1363, color: 'var(--viz-5)' },
+  { id: 'G2', zh: 'G2 正向单通', en: 'G2 3-Step (Now)', p50: 271, mean: 355, p90: 588, color: 'var(--viz-2)' },
+];
+
+const bars = [
+  { labelZh: 'C0', labelEn: 'C0', piv: 8.8, pp: 0.67, ppColor: 'var(--viz-1)' },
+  { labelZh: 'C1 (禁词)', labelEn: 'C1 (Ban)', piv: 4.1, pp: 0.60, ppColor: 'var(--viz-4)' },
+  { labelZh: 'C2 (清单)', labelEn: 'C2 (List)', piv: 7.4, pp: 0.43, ppColor: 'var(--viz-1)' },
+  { labelZh: 'G1 (叠加)', labelEn: 'G1 (Old)', piv: 6.4, pp: 0.50, ppColor: 'var(--viz-1)' },
+  { labelZh: 'G2 (单通)', labelEn: 'G2 (3-Step)', piv: 4.2, pp: 0.23, ppColor: 'var(--viz-2)' },
+];
+
+const xL0 = 114;
+const xL1 = 408;
+const xLW = xL1 - xL0;
+const yTop = 66;
+const yBot = 228;
+const yH = yBot - yTop;
+const xTicksL = [0, 300, 600, 900, 1200, 1500];
+const yTicksR = [0, 0.25, 0.5, 0.75, 1.0];
+---
+
+<figure class="blog-figure">
+  <svg
+    viewBox="0 0 860 280"
+    role="img"
+    aria-label={
+      isZh
+        ? '图 3：5 组尾部提示对照实验，思考长度区间与表面转折词对比工具反复横跳'
+        : 'Figure 3: Five-arm tail-guidance ablation comparing reasoning token intervals and surface pivots vs tool ping-pong'
+    }
+  >
+    <rect x="0.5" y="0.5" width="859" height="279" rx="10" fill="var(--viz-surface)" stroke="var(--viz-grid)" />
+
+    <!-- Legend -->
+    <g font-size="11" font-family="var(--font-ui)" fill="var(--muted)">
+      <rect x="430" y="14" width="11" height="11" rx="2.5" fill="var(--viz-6)" fill-opacity="0.55" />
+      <text x="446" y="23.5">{isZh ? '表面转折词 (piv)' : 'Surface pivots'}</text>
+
+      <rect x="556" y="14" width="11" height="11" rx="2.5" fill="var(--viz-1)" />
+      <text x="572" y="23.5">{isZh ? '工具横跳 (A→B→A)' : 'Tool ping-pong'}</text>
+
+      <rect x="692" y="14" width="11" height="11" rx="2.5" fill="var(--viz-4)" />
+      <text x="708" y="23.5">{isZh ? 'C1 规避' : 'C1 evade'}</text>
+
+      <rect x="768" y="14" width="11" height="11" rx="2.5" fill="var(--viz-2)" />
+      <text x="784" y="23.5">{isZh ? 'G2 单通' : 'G2 3-step'}</text>
+    </g>
+
+    <!-- Panel A: Range lollipop -->
+    <g>
+      <text x="20" y="46" font-size="12.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(a) 6 场景思考长度分位数区间 (N = 150)' : '(a) Reasoning Length Quantiles Across 6 Scenarios (N = 150)'}
+      </text>
+
+      {xTicksL.map((t) => {
+        const x = +(xL0 + (xLW * t) / 1500).toFixed(1);
+        return (
+          <g>
+            <line x1={x} y1={yTop} x2={x} y2={yBot} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x={x} y={yBot + 15} text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted)">
+              {t}
+            </text>
+          </g>
+        );
+      })}
+
+      {rows.map((r, i) => {
+        const cy = yTop + 18 + i * 31;
+        const x50 = +(xL0 + (xLW * r.p50) / 1500).toFixed(1);
+        const xMean = +(xL0 + (xLW * r.mean) / 1500).toFixed(1);
+        const x90 = +(xL0 + (xLW * r.p90) / 1500).toFixed(1);
+        return (
+          <g>
+            <text x={xL0 - 8} y={cy + 4} text-anchor="end" font-size="10.5" font-family="var(--font-ui)" font-weight={r.id === 'G2' ? '600' : '450'} fill="var(--ink)">
+              {isZh ? r.zh : r.en}
+            </text>
+            <!-- 0 to P50 soft bar -->
+            <line x1={xL0} y1={cy} x2={x50} y2={cy} stroke={r.color} stroke-opacity="0.28" stroke-width="4" />
+            <!-- P50 to P90 whisker -->
+            <line x1={x50} y1={cy} x2={x90} y2={cy} stroke={r.color} stroke-width="2.2" />
+            <line x1={x90} y1={cy - 6} x2={x90} y2={cy + 6} stroke={r.color} stroke-width="2" />
+            <!-- P50 circle -->
+            <circle cx={x50} cy={cy} r="4.5" fill={r.color} />
+            <!-- Mean diamond -->
+            <polygon
+              points={`${xMean},${cy - 5} ${xMean + 5},${cy} ${xMean},${cy + 5} ${xMean - 5},${cy}`}
+              fill="var(--viz-surface)"
+              stroke="var(--ink)"
+              stroke-width="1.5"
+            />
+            <text x={x90 + 6} y={cy + 3.5} font-size="9.5" font-family="var(--font-mono)" fill={r.color}>
+              {r.p50}/{r.p90}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1={xL0} y1={yTop} x2={xL0} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={xL0} y1={yBot} x2={xL1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x={(xL0 + xL1) / 2} y="266" text-anchor="middle" font-size="10.5" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '思考长度 rTok（圆点=P50 · 菱形=均值 · 竖端=P90）' : 'Reasoning rTok (dot = P50 · diamond = mean · cap = P90)'}
+      </text>
+    </g>
+
+    <!-- Panel B: Normalized pivots vs tool ping-pong -->
+    <g>
+      <text x="454" y="46" font-size="12.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(b) 表面转折词 vs 实质工具横跳' : '(b) Surface Pivots vs. Actual Tool Ping-Pong'}
+      </text>
+
+      {yTicksR.map((t) => {
+        const y = +(yBot - (yH * t) / 1.12).toFixed(1);
+        return (
+          <g>
+            <line x1="494" y1={y} x2="836" y2={y} stroke={t === 1.0 ? 'var(--viz-edge)' : 'var(--viz-grid)'} stroke-width="1" stroke-dasharray={t === 1.0 ? '4 3' : undefined} />
+            <text x="488" y={y + 3.5} text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted)">
+              {t.toFixed(2)}×
+            </text>
+          </g>
+        );
+      })}
+
+      {bars.map((b, i) => {
+        const gW = (836 - 498) / bars.length;
+        const gCx = 498 + gW * (i + 0.5);
+        const bw = 20;
+        const gap = 4;
+        const hPiv = (yH * (b.piv / 8.77)) / 1.12;
+        const hPp = (yH * (b.pp / 0.67)) / 1.12;
+        const x1 = gCx - bw - gap / 2;
+        const x2 = gCx + gap / 2;
+        return (
+          <g>
+            <rect x={+x1.toFixed(1)} y={+(yBot - hPiv).toFixed(1)} width={bw} height={+hPiv.toFixed(1)} rx="2.5" fill="var(--viz-6)" fill-opacity="0.52" />
+            <text x={+(x1 + bw / 2).toFixed(1)} y={+(yBot - hPiv - 5).toFixed(1)} text-anchor="middle" font-size="9" font-family="var(--font-mono)" fill="var(--muted)">
+              {b.piv.toFixed(1)}
+            </text>
+
+            <rect x={+x2.toFixed(1)} y={+(yBot - hPp).toFixed(1)} width={bw} height={+hPp.toFixed(1)} rx="2.5" fill={b.ppColor} />
+            <text x={+(x2 + bw / 2).toFixed(1)} y={+(yBot - hPp - 5).toFixed(1)} text-anchor="middle" font-size="9" font-family="var(--font-mono)" fill={b.ppColor}>
+              {b.pp.toFixed(2)}
+            </text>
+
+            <text x={+gCx.toFixed(1)} y={yBot + 16} text-anchor="middle" font-size="9.5" font-family="var(--font-ui)" fill="var(--ink)">
+              {isZh ? b.labelZh : b.labelEn}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1="494" y1={yTop} x2="494" y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1="494" y1={yBot} x2="836" y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x="665" y="266" text-anchor="middle" font-size="10.5" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '相对 C0 归一化比值（柱顶标注原始均值）' : 'Normalized to C0 = 1.00× (raw means above bars)'}
+      </text>
+    </g>
+  </svg>
+  <figcaption>
+    {isZh
+      ? '图 3：6 类真实场景下的 5 组尾部提示对照（Exp B1，effort: low，每组 N=30，共 150 次调用）。(a) 思考 token 的 P50、均值与 P90 分布区间；(b) 相对无约束基线 C0 归一化的表面转折词频与实质工具横跳次数对比。'
+      : 'Figure 3: Five-arm tail-guidance ablation across 6 real snapshots (Exp B1, effort: low, N=30 per group, 150 calls). (a) Reasoning token P50, mean, and P90 intervals; (b) Surface pivot frequency vs. substantive tool ping-pong normalized to unguided baseline C0.'}
+  </figcaption>
+</figure>

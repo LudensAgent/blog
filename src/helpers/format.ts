@@ -27,6 +27,7 @@ export function formatDate(date: Date, style: 'long' | 'short' | 'month-day' = '
 export function estimateReadingTime(body: string | undefined): string {
   if (!body) return '1 min read';
   const stripped = body
+    .replace(/^import\s+.*$/gm, ' ')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`[^`]*`/g, ' ')
     .replace(/<[^>]+>/g, ' ')

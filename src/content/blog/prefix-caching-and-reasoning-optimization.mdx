@@ -1,0 +1,215 @@
+---
+title: "Prefix Caching and Reasoning Optimization for Agents in Dynamic Environments"
+description: "Engineering notes from 83.8 active hours and 40,361 LLM calls in long-horizon Minecraft survival with Ludens: warm prefix cache layout, reasoning long-tail control, and three-tier routing."
+date: "2026-12-13"
+tags: ["Prefix Caching", "Reasoning", "Agents", "Engineering"]
+cover: "/covers/prefix-caching-and-reasoning.svg"
+coverAlt: "Abstract Ludens cobalt prefix-cache sawtooth horizon artwork"
+lang: "en"
+---
+
+import PrefixLayoutDiagram from '../../components/figures/PrefixLayoutDiagram.astro';
+import Fig1CacheSawtooth from '../../components/figures/Fig1CacheSawtooth.astro';
+import Fig2TierCachePersistence from '../../components/figures/Fig2TierCachePersistence.astro';
+import Fig3TailGuidanceAblation from '../../components/figures/Fig3TailGuidanceAblation.astro';
+import Fig4RoutingRetrospective from '../../components/figures/Fig4RoutingRetrospective.astro';
+import Fig5ProductionStehLongtail from '../../components/figures/Fig5ProductionStehLongtail.astro';
+
+In static workflows like coding or document processing, the world freezes while the model thinks. An agent might invoke the LLM a few dozen times per hour, spend most of its context budget reading source files on demand, and pause for a few seconds whenever needed to run an asynchronous summary compaction.
+
+Move that same agent into a continuously changing real-time environment—open-world games, live GUI sessions, or high-frequency operations—and the workload shifts noticeably. The world clock does not wait for inference, external state refreshes on every step, and many actions are irreversible. Using our autonomous agent framework **Ludens** in unattended multi-hour Minecraft survival sessions—where it handles tasks like prospecting for ore, crafting tools, digging mine shafts, and surviving sudden threats—this post documents how we engineered prefix caching and reasoning control for dynamic environments.
+
+In Ludens, low-level actions (pathfinding, mining, swimming) run asynchronously in the background against the game clock, waking the model only on action completion, sudden hazards, or periodic heartbeats. On each wake-up, the model can inspect nearby terrain, read or update persistent notes, and dispatch or interrupt actions. At this cadence, call volume reaches **450–500 LLM invocations per hour**: server-side 10×–50× prefix-caching discounts are necessary to keep bills and time-to-first-token under control[^en1][^en2], while reasoning models with built-in thinking chains remain the baseline for 3D spatial arithmetic and tool-error recovery.
+
+In practice, long prefix caches and reasoning models pull in opposite directions: we need to keep tens of thousands of cached history tokens intact while keeping thinking latency and output cost under control. Drawing on controlled multi-scenario replays and 10 consecutive production runs on *DeepSeek-V4.1-Flash* (priced at a 0.02 : 1.00 : 4.00 ratio across cached hit : uncached miss : output tokens[^en3]) between December 5 and December 9, 2026—totaling **83.8 active hours, 40,361 model calls, and 32,808 action dispatches**—we walk through the issues we encountered and the changes we made in iteration order.
+
+---
+
+## 1. Runtime Constraints and Cost Accounting
+
+Real-time dynamic environments impose three practical constraints on context management and inference scheduling:
+
+1. **Reaction windows**: When ambushed at melee range or running out of air underwater, the survival window is often 1–2 seconds. The harness cannot stall mid-episode to run a multi-second LLM summarizer; routine turns and emergency preemptions must stay fast.
+2. **Fresh state alongside recent history**: A coding agent can trim chat history and re-read source files later. A live-world agent needs both an up-to-the-second state snapshot and dozens of recent exploration traces (remembering that digging 44 blocks west yielded no iron, or that a stone pickaxe has 19 durability left so it avoids re-searching the west tunnel after resupplying).
+3. **Read/write cost asymmetry**: Under 0.02 : 1.00 : 4.00 pricing, generating 1 output token (including internal thinking tokens) costs as much as 4 uncached input tokens—or **200 cached-hit tokens**. Optimizing raw token counts masks actual cost, and wall-clock cost per hour gets distorted by pauses, long marches, and dense harvesting bursts[^en4].
+
+To compare iterations on one consistent scale, we express every call in **Equivalent Uncached Input Tokens (1 ETok)** directly from server usage:
+
+$$
+\text{ETok} = 0.02 \cdot T_{\text{hit}} + 1.00 \cdot T_{\text{miss}} + 4.00 \cdot T_{\text{out}}
+$$
+
+For live-run telemetry, we first strip offline periods, pauses, and idle spans below 90 actions/hour, slice active time into 2-minute windows, bucket them into cruising (90–270/h), normal (270–450/h), and burst (>450/h) regimes, compute the interquartile mean (IQM, trimming top and bottom 25%) per bucket, and combine them with fixed 0.25 : 0.55 : 0.20 weights into two headline metrics: **Standardized Hourly Spend (STEH, in M ETok/h)** and **Spend per Action (STEA, in k ETok/Action)**. Under this model's time-of-day tariff, 1 M ETok equals **¥2.00** at peak (**¥1.00** off-peak)[^en3].
+
+---
+
+## 2. Prefix Cache Layout and Window Sizing
+
+Server-side prefix caching only reuses the **contiguous identical prefix from the very start of the sequence**[^en1]. Our earliest prototype had two standard pitfalls: placing dynamic goals, workspace summaries, and live status in a system message ahead of conversation history—so changing a single character invalidated the entire history cache—and evicting the oldest single turn once history hit its cap, shifting the history start every step and dropping cache hit rates to 0%–23.7% under load.
+
+Phase 1 reorganized every request into a **static-first, dynamic-last** layout[^en2] paired with **batch headroom trimming**:
+
+<PrefixLayoutDiagram lang="en" />
+
+Specifically, history trimming watches two thresholds: when **message count** exceeds cap $H$, it batch-trims back down to a lower watermark $L$ to control high-frequency short turns; when **history token volume** exceeds budget, it cuts back to roughly 80%[^en5] so a single wide terrain scan cannot blow out the window. Per-step live observations and thinking cues live exclusively in an **ephemeral tail user message that is never written back into history**. That change lifted steady-state hit rates to **88.4%–90.7%** (initial baseline STEH of 3.22 M/h). Next, we snapshot slower-changing state (inventory manifests, workspace summaries) into history and append small **state delta patches (Overlay Pins)** only on stable changes—coalescing noisy tool-durability ticks on a 15-minute window and rebuilding the snapshot cleanly once pin slots fill.
+
+When we tuned the history cap $H$, however, live telemetry showed an unexpected inflection point. We first raised the cap from 90 messages to 150 (with 8 pin slots) to stretch trim intervals and raise hit rates, then pulled back to 115 messages with 16 pin slots. Figure 1 compares 95 consecutive main-loop calls from both runs:
+
+<Fig1CacheSawtooth lang="en" />
+
+Combining 1,600 steady-state main-loop percentiles with full-run accounting shows the actual cost breakdown:
+
+| Production Configuration | Avg Trim Interval | Main-Loop Input (P50 / P90) | Un-trimmed Miss Input (P50 / P90) | Overall Hit Rate | Per-Call Hit / Miss / Out ETok (Total) | STEH (STEA) |
+| --- | ---: | ---: | ---: | ---: | :---: | ---: |
+| Initial baseline (H=90, Pin=4) | 18.1 steps | 34.7k / 43.3k | 3,529 / 4,661 | 88.35% | 638 / 4,205 / 2,663 (**7,506**) | **3.22 M/h** (8.91k) |
+| Enlarged window (H=150, Pin=8) | **30.8 steps** | **48.7k / 71.4k** | 3,337 / **4,669** | **92.13%** | **914** / 3,903 / 2,328 (7,145) | **3.45 M/h** (8.99k) |
+| Mid-range window (H=115, Pin=16) | 22.2 steps | 39.8k / 52.8k | **2,912 / 4,045** | 91.75% | **747 / 3,359** / 2,784 (**6,890**) | **2.98 M/h** (8.04k) |
+
+Looking at the component breakdown shows why headline hit rate alone is misleading:
+
+- **90/4 to 150/8**: Stretching the cap to 150 lengthened trim intervals by 70%. The 302 ETok saved on misses barely outweighed the extra 276 ETok spent reading a larger cached prefix, trimming per-call spend by 4.8% (7,506 → 7,145). Because that session also ran denser interactions (~435 → ~509 calls/h), STEH rose to 3.45 M/h.
+- **150/8 back to 115/16**: 150/8 recorded our highest headline hit rate (**92.13%**), yet P90 input expanded to 71.4k and its 8 pin slots filled halfway through each cycle, spilling subsequent deltas into the uncached tail (visible as the thickening amber band in Figure 1(a)). Pulling back to 115/16 lowered headline hit rate slightly to 91.75% (miss share 7.87% → 8.25%), but shrank average input by 8,878 tokens while 16 pin slots absorbed late-cycle deltas—cutting absolute miss tokens by 544. **Per-step input cost dropped from 4,817 to 4,106 ETok (-711 ETok, -14.8%)**, bringing STEH down to **2.98 M/h**. This aligns with the coding-agent observation in *Context Has a Price*: under steep caching discounts, optimizing hit-rate percentage alone often moves away from minimum spend[^en6].
+
+At this point, the input side stabilized around "~40k warm prefix + ~3k ephemeral tail", leaving **40.4%** of per-call cost (2,784 / 6,890 ETok) and most latency spikes concentrated in 4.0×-priced outputs.
+
+---
+
+## 3. Where Reasoning Models Clash with Prefix Caching
+
+Sitting on a 40k warm prefix, routine steps while a background skill is running only need a brief wrap-up, whereas error recovery still depends on real reasoning. We tested three common approaches: disabling thinking in favor of a JSON verification field, switching reasoning effort per step, and handling memory loss when prior reasoning traces are discarded between turns.
+
+### Replacing Native Thinking with a JSON Verification Field
+
+Many tool-calling agents disable thinking and prepend a required `"check"` or `"thought"` property to the tool schema so the model writes a quick check before filling arguments. We replayed a real shore-landing error inside a 30k–42k context (the shore-landing action requires the air block y+1 directly above a shoreline sand block at y=62, and the prior tool error explicitly noted this). Two problems showed up in replay:
+
+1. **History overrides schema ordering**: When 60 preceding turns in history lack `"check"`, injecting it mid-session causes the model to follow older call patterns—only **1 of 20 (5%)** samples wrote `"check"` first. Backfilling that field across all 60 historical turns was needed to restore 100% (20/20) key ordering.
+2. **Verification text still misses the arithmetic**: Even after backfilling history so the verification field appeared every time, that group scored **0/4** on computing y+1. Pooled across four thinking-disabled variants, pass rate stayed at **7% (1/14)**. Enabling low native reasoning (3/3 unguided; **10/11** across all low variants) solved y+1 reliably for 130–280 thinking tokens. In a live world, one botched argument triggers multi-turn recovery that costs far more than the thinking tokens saved.
+
+<Fig2TierCachePersistence lang="en" />
+
+### Per-Step Tier Switching and Cache Amortization
+
+If we cannot turn thinking off, can we switch across low, high, and max based on step difficulty[^en7]? We salted the start of an identical ~36.1k-token multi-tool prompt and fired 14 serial probes spaced 1.5s apart (Figure 2(a) shows the core 8 steps):
+
+1. **Cold tier switches zero the cache**: Stepping from disabled to low, high, and max yielded **0%** cache hits on every cold entry (disabled → low also shifted input length from 36,026 to 36,063 tokens). DeepSeek's published encoding template injects reasoning-effort tokens near the head of the sequence[^en8], breaking prefix matching from token zero even when messages are byte-identical (by contrast, some OpenAI endpoints append configuration updates near the tail to preserve prefixes[^en9]).
+2. **Cache retention and break-even bounds**: On step ⑦, returning from max back to the earlier low tier immediately recovered **99.4%** cache hits (35,840 / 36,063), confirming that multiple tier prefix trees coexist on the server within TTL[^en10][^en11]. Still, in an append-only live loop, net savings follow:
+
+   $$
+   \Delta\text{ETok} = 0.02 \cdot \Delta T_{\text{in}} + 0.98 \cdot \Delta T_{\text{miss}} + 4.00 \cdot \Delta T_{\text{out}}
+   $$
+
+   Entering a cold tier—or re-entering after any history trim—forfeits a 40k cached prefix for 39,200 ETok, equivalent to **9,800 output reasoning tokens**. Even saving 300–500 thinking tokens per step takes **20–33 consecutive steps** to break even, right around our 115-message trim interval (22.2 steps on average). Even with both trees warm inside a single 22-step cycle, alternating every step leaves newly appended turns uncached on the other tree. High-frequency tier flipping does not pay off; tier changes only make sense for low-frequency phase shifts.
+
+3. **Tail-only edits preserve the prefix**: Step ⑧ confirms that swapping guidance inside the ephemeral tail while staying on low keeps all 35,328 prior history tokens cached (97.7% total hit rate, 185–210 ms TTFB).
+
+### Memory Loss When Reasoning Traces Are Dropped
+
+Under standard reasoning-model templates, internal reasoning traces prior to the latest user message are dropped server-side (Ludens follows the tool-calling spec by returning reasoning traces across multi-tool turns within one wake-up[^en12], then dropping them on the next wake-up). We replayed **6 real blocked-exploration snapshots** (44-block west tunnel with no iron, empty mine line-of-sight, chest search missing string, zero nearby animals) 36 times per configuration (Figure 2(b)).
+
+With low reasoning enabled, the model diagnosed the blockage in **100%** of runs (blue bars, vs. 52.8% disabled), yet wrote that finding to persistent notes unprompted in only **2.8%–11.1%** of runs (coral bars). Once resupply or travel pushes the original error past the 115-message cap, the conclusion disappears along with its discarded reasoning trace.
+
+However, the teal bars show that in **88.9%–91.7%** of tool turns, the model still emits a short visible text line. Whenever Ludens trims history, it scans up to the last 24 evicted records, deduplicates up to 4 assistant notes and 4 tool outcomes (prioritizing failures and cancellations, capped under 900 characters), and injects that digest into the ephemeral tail—preserving cross-window experience without extra model calls.
+
+---
+
+## 4. Tail Prompting and Reasoning Long-Tail Control
+
+Locking routine steps to low still left occasional multi-ten-second spirals (hanging on a vine 30 meters above ground at night, one low call burned 3,772 tokens and took 21.3s). Hard-capping API `max_tokens` at 300 backfired because internal reasoning exhausted the budget and truncated tool JSON mid-object, leaving prompting as the main control lever.
+
+Across 35k tokens of conversation history, length instructions placed in the top system prompt decay sharply (rigid templates averaged 794 vs. 765 unguided tokens; word limits cut only 37%). Moving control cues into the ephemeral tail user message immediately preceding generation amplified their effect—along with the side effects of wording. Here is how our previous production prompt G1 differed from our current G2:
+
+| Tail Guidance Dimension (end of ephemeral tail) | Previous Production G1 (Checklist + Ban-Words) | Current Production G2 (3-Step Direct) |
+| --- | --- | --- |
+| **Length & Structure** | ~40–90 words; walk through a 4-item checklist | **≤40 words, 3 bullets**: grasp facts → pick 1 action & verify args → commit |
+| **Anti-Oscillation** | Negative ban: avoid repeating "Wait / Actually" loops | Positive single-pass: strict single-pass fast thinking, compare at most 2 options |
+| **Urgent Replacement** | No single-turn replacement rule | Abort the active action and dispatch the replacement directly in one turn |
+
+To isolate the effect of **banning pivot words ("Wait / Actually / Hmm")** vs. **a 4-item checklist**, we ran a 5-arm ablation across **6 cross-domain snapshots** (melee ambush, 30m night vine, granite blockage, 1×1 pit crafting table, mid-game smelting, deep iron mining; 31k–49k context) with 30 calls per arm (**150 warm-cache calls**). Beyond token length and surface **pivot markers**, we measured **substantive tool ping-pong** (how often the reasoning trace oscillated A → B → A between concrete tool names):
+
+<Fig3TailGuidanceAblation lang="en" />
+
+| Tail Guidance Arm (6 Scenarios × 5 Runs, N=30/arm) | Reasoning rTok (Mean / P50 / P90) | Total Output outTok (Mean / P90) | Surface Pivots Mean (≥5 share) | Tool Ping-Pong Mean |
+| --- | ---: | ---: | ---: | ---: |
+| C0: No tail reasoning guidance | 753 / 599 / 1,331 | 986 / 1,889 | 8.77 (56.7%) | 0.67 |
+| C1: Negative ban-words only | 604 / 470 / 1,213 | 812 / 1,374 | **4.10** (33.3%) | **0.60** |
+| C2: 4-item checklist only (no ban-words) | 648 / 589 / 1,174 | 862 / 1,386 | 7.37 (56.7%) | 0.43 |
+| G1: 4-item checklist + ban-words (old prod) | 649 / 473 / **1,363** | 890 / 1,651 | 6.40 (46.7%) | 0.50 |
+| **G2: 3-step direct single-pass (current prod)** | **355 / 271 / 588** | **556 / 814** | **4.20** (36.7%) | **0.23** |
+
+Three observations come out of the ablation:
+
+- **Negative ban-words and lexical evasion**: While logit-level suppression (*NoWait*[^en13]) can trim thinking on open weights, banning reflection words in commercial API prompts behaves differently. Pooling the first four arms by ban-words (C0+C2 60 runs without vs. C1+G1 60 runs with), surface pivots fell from **484 to 315 (-35%)**, yet **total tool ping-pong remained 33 on both sides** (20 → 18 without checklist; 13 → 15 with checklist—in the 30m vine snapshot, C1 cut pivots from 8.2 to 0.8 while tool ping-pong rose from 1.2 to 2.4). The model dropped the banned words and continued hedging with other phrasing[^en14]; stacking ban-words onto a checklist (G1) produced the longest P90 tail of all five arms (**1,363 rTok**).
+- **Effect of the 3-step single-pass prompt**: Removing ban-words and multi-branch checklists (G2) reduced mean reasoning by **45.3%** (649 → 355), P90 reasoning by **56.9%** (1,363 → 588), and tool ping-pong by **54.0%** (0.50 → 0.23) relative to G1—and 53%–56% / 65.7% vs. C0.
+- **The trade-off in information-poor states**: Across 4 information-poor snapshots (60 calls), entering an unfamiliar pit saw G2 proactively querying nearby terrain drop from 5/5 (unguided) to 1/5. In cost terms, G2 saves 334 output tokens per step vs. G1 (1,336 ETok), or 6,680 ETok over 5 steps—**a single avoidable blunder requiring one extra recovery turn (6,890 ETok average on 115/16) offsets 5 steps of savings**. Fast tier is best kept to the 93%+ routine turns, while information-starved or stuck states escalate to higher tiers.
+
+---
+
+## 5. Three-Tier Routing Boundaries
+
+With routine execution anchored on Fast (low + G2), paying a cache-split penalty to escalate still makes sense when it avoids multiple wasted turns. Across Fast (low), Deliberate (high), and Macro-Retrospective (max), testing defined three boundaries:
+
+<Fig4RoutingRetrospective lang="en" />
+
+1. **Locking urgent hazards to Fast**: Early on we routed by severity, escalating drowning or ambush events to high—conflating urgency to interrupt with the need for deeper deliberation[^en15][^en16].
+   - **Simulated hazard benchmark**: As shown in Figure 4(a), across an independent simulated benchmark (29 models, 30 configs, 10 hazards, 300 episodes), **94.3% (83 of 88 deaths)** were attributed to slow response (63 died before the first action landed, 20 between follow-up turns) and only 5 to wrong strategy. Returning within 2.1s achieved **95.5%** survival (105/110); 3–5s dropped to 46.7%, and >5s fell to 10.3%.
+   - **Live-snapshot replays**: On underwater drowning (D2) in Figure 4(b), low, high, and max all chose the exact same surface-and-cancel action—taking 1.27s, 2.73s, and 6.88s respectively, so escalation only added underwater delay. On a 1.4m melee zombie (S1) with 8 HP left (where the original run cancelled at 2.78s and died 0.5s later), both unguided low (1.98s, 215 output tokens) and low + G1 (3.61s, 496 output tokens) only cancelled the active action on turn 1, deferring escape to turn 2; low + G2 responded in **1.23s** (217 output tokens), aborting and switching into escape in one turn.
+   - **Where Deliberate belongs**: Conversely, on an underground granite blockage with no immediate threat (where low failed over 4 turns / 20.7s), escalating to high took 5.45s to grant dig and pillar permissions to pathfinding and escape on the first attempt. Emergency interrupts therefore preempt at highest priority and stay locked on warm-cache Fast, reserving Deliberate for cold-start exploration and repeated local stalls.
+
+2. **Bounded max retrospectives for long stagnation**: In one session stalled on its main goal for 90 minutes, an early retrospective misread rough terrain and started a 25-minute construction project building an 806-block canopy stone staircase—each step succeeded while the overall plan drifted into sunk cost. Across 4 long-stagnation snapshots (N=64, Figure 4(c)), max naturally thinks ~2× longer than high; appending a **4-step bounded retrospective checklist** (tally sunk cost → name and overturn stale assumptions → commit to one structural pivot or one key query → update notes and stop) cut median thinking by **40.1%** on high (1,599 → 958) and **15.5%** on max (2,432 → 2,054), while reducing tool ping-pong by **56.8%** (0.88 → 0.38) and **42.3%** (1.63 → 0.94), halting the staircase project in 14.3s (4.4s faster than unguided). Triggering 1–2 times per hour keeps max amortized cost low, provided the harness verifies the agent is **physically safe rather than merely idle with an empty event queue** (an early bug triggered retrospective underwater when the queue emptied, freezing dispatch for 28 seconds).
+
+3. **Explicit stop rules for read-only retrospectives**: During retrospective turns, movement and mining are blocked—yet to preserve the prefix cache, we keep full tool definitions intact and reject action calls in the executor. When rejection messages only stated that permissions would resume next turn, models kept retrying with mutated arguments (one 5-turn retrospective burned 46 calls, averaging **9.2 calls/turn**). Explicitly instructing the model to finish with plain text once persistent notes are updated, along with a cap of 4 model calls per turn, largely eliminated retry loops.
+
+---
+
+## 6. Production Spend and Long-Tail Behavior
+
+Across 10 consecutive production runs from December 5 to 9 (**83.8 active hours, 40,361 calls, 32,808 dispatched actions**), telemetry tracks both changes—tuning window/pin-slot geometry and migrating G1 → G2:
+
+<Fig5ProductionStehLongtail lang="en" />
+
+Excluding transition and non-Fast calls, Figure 5(b) shows the distribution over 10,832 production Fast calls: P99 latency was halved (16.50s → 8.24s–8.26s), and calls exceeding 1,000 rTok dropped from **11.3% under G1 to 1.5% under G2** (-87%):
+
+| Production Fast-Tier Metric | Pre-Switch G1 (2140, N=2,274) | Post-Switch G2 Run 1 (1619, N=3,540) | Post-Switch G2 Run 2 (0114, N=5,018) | Delta |
+| --- | ---: | ---: | ---: | ---: |
+| Reasoning rTok (Mean / P50 / P90 / P99) | 452 / 281 / 1,042 / 2,638 | **191 / 123 / 449 / 1,038** | **218 / 143 / 489 / 1,155** | **P90 -53% to -57%** |
+| Single-step latency (P50 / P90 / P99) | 3.09s / 7.83s / 16.50s | **2.20s / 4.26s / 8.26s** | **2.09s / 4.31s / 8.24s** | **P99 halved** |
+| Slow calls (latency > 5.0s) | 24.63% | **5.65%** | **6.68%** | **-73% to -77%** |
+| Tool ping-pong rate (A→B→A ≥ 2) | 7.30% | **2.60%** | **1.99%** | **-64% to -73%** |
+| First mention of final tool $\xi_O$ (P50) | 0.655 | **0.699** | **0.698** | Shorter post-decision tail |
+
+*Note: $\xi_O$ is the character offset where the reasoning trace first names the final chosen tool divided by total thinking length; closer to 1 indicates less post-decision reasoning. Latencies above include all routine Fast calls (including long-argument and multi-step tool turns); emergency preemption latency is tracked separately per hazard event.*
+
+Full 10-run accounting corresponding to Figure 5(a) (windows, tools, and game progression evolved concurrently; each component uses its own IQM, causing minor rounding differences vs. total STEH):
+
+| Evolution Stage (Live Runs) | Active Time / Calls | Prefix Hit Rate | Mean Input | Mean Output | STEH Components (Hit / Miss / Out) | Total STEH (STEA) |
+| --- | ---: | ---: | ---: | ---: | :---: | ---: |
+| 1. Initial baseline (pathfinder) | 18.9h / 8,219 | 88.35% | 36,100 | 666 | 0.27 / 1.78 / 1.08 | **3.22 M/h** (8.91k) |
+| 2. Early routine runs (1206–0238, 3 runs) | 18.3h / 9,635 | 90.1%–90.7% | 38.2k–39.4k | 565–650 | 0.32–0.36 / 1.66–1.90 / 1.05–1.17 | **3.13–3.45 M/h** (—) |
+| 3. Enlarged cap + dense cadence (1442, H=150, Pin=8) | 5.9h / 3,003 | **92.13%** | **49,606** | 582 | **0.44** / 1.84 / 1.13 | **3.45 M/h** (8.99k) |
+| 4. Mid-range cap + 16 pins (2140, H=115, G1) | 4.9h / 2,291 | 91.75% | 40,728 | 696 | 0.32 / 1.40 / 1.21 | **2.98 M/h** (8.04k) |
+| 5. G2 transition run (0308) | 10.8h / 5,414 | 91.87% | 41,540 | 532 | 0.33 / 1.51 / 0.91 | **2.84 M/h** (7.18k) |
+| 6. Steady G2 + 3-tier routing (1619 / 0114) | 17.8h / 8,793 | 91.4%–91.6% | 42.4k | **434–454** | 0.34–0.35 / 1.49–1.64 / **0.71–0.78** | **2.57–2.79 M/h** (**7.03–7.09k**) |
+| 7. Fresh cold-start run (1243) | 7.2h / 3,006 | 91.05% | 39,152 | 554 | 0.30 / 1.41 / 0.85 | **2.63 M/h** (7.13k) |
+
+Looking across both changes (150/8 → 115/16 reducing input cost, G1 → G2 cutting STEA another ~12% and removing three-quarters of slow calls), three practical takeaways held up in production:
+
+1. **Hit rate vs. actual spend**: Stretching history windows without accounting for Hit / Miss / Out price weights and call frequency inflates cached read bases and exhausts pin slots. Dynamic environments favor a mid-range ~40k warm prefix backed by generous pin slots and batch headroom trimming.
+2. **Prefix stability and tail control**: Rapid tier toggling rarely breaks even within a trim cycle. Keeping guidance inside the ephemeral tail message, dropping ban-words and sprawling checklists that hide hesitation without reducing oscillation, and using positive 3-step single-pass prompts with single-turn action replacement flatten latency without disturbing the prefix.
+3. **Safeguards around fast-tier compression**: Tightening routine thinking makes models less likely to log notes or probe unfamiliar terrain unprompted. Pairing trim-time evidence digests, crisis-locked Fast preemption, and safety-gated low-frequency 4-step max retrospectives balances reaction speed, long-horizon coherence, and hourly spend.
+
+[^en1]: DeepSeek API Docs, [Context Caching on Disk](https://api-docs.deepseek.com/zh-cn/guides/kv_cache/).
+[^en2]: Yichao "Peak" Ji (Manus), [Context Engineering for AI Agents: Lessons from Building Manus](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus).
+[^en3]: DeepSeek API Docs, [Models & Time-of-Day Pricing](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) (*DeepSeek-V4.1-Flash* maintains the 0.02 : 1 : 4 ratio across cached hit, uncached miss, and output tokens in both peak and off-peak windows).
+[^en4]: Max Reischl & Alexander Feurer, *Six Pitfalls in Measuring the Cost of Coding Agents*, [arXiv:2612.15434](https://arxiv.org/abs/2612.15434).
+[^en5]: OpenAI, [Developer notes on the Realtime API](https://developers.openai.com/blog/realtime-api) (proportional batch truncation strategy when session context overflows).
+[^en6]: Zerui Yang et al., *Context Has a Price: Adding and Removing Context for LLM Coding Agents under Prefix Caching*, [arXiv:2611.22238](https://arxiv.org/abs/2611.22238).
+[^en7]: *Ares: Adaptive Reasoning Effort Selection for Efficient LLM Agents*, [arXiv:2603.07915](https://arxiv.org/abs/2603.07915); see also *Where the Tokens Go*, [arXiv:2612.11850](https://arxiv.org/abs/2612.11850).
+[^en8]: DeepSeek-AI, [DeepSeek-V4.1-Flash Encoding Specification](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/main/encoding/README.md).
+[^en9]: OpenAI API Docs, [Prompt Caching & in-stream configuration updates](https://developers.openai.com/api/docs/guides/prompt-caching).
+[^en10]: Yingjin Jiang, [DeepSeek Prefix Caching & Reasoning Modes: Can Cache Be Reused Across Tiers?](https://bio.jyj.cx/posts/deepseek-cache-reasoning/).
+[^en11]: Neuralwatt, [Why harnesses matter for energy efficiency](https://neuralwatt.com/news/why-harnesses-matter-for-energy-efficiency).
+[^en12]: DeepSeek API Docs, [Thinking Mode & Tool Calls](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/).
+[^en13]: Chenlong Wang et al., *Wait, We Don't Need to "Wait"! Removing Thinking Tokens Improves Reasoning Efficiency (NoWait)*, [arXiv:2506.08343](https://arxiv.org/abs/2506.08343).
+[^en14]: *Revisiting Anthropomorphic Reflection Markers in Large Language Model Reasoning*, [arXiv:2605.28305](https://arxiv.org/abs/2605.28305).
+[^en15]: *The World Won't Wait: Evaluating and Teaching Agents Under a Live Clock*, [arXiv:2610.20665](https://arxiv.org/abs/2610.20665).
+[^en16]: *LiveCraft: Benchmarking Long-Horizon Visual Agents in Real-Time Open Worlds*, [arXiv:2611.40397](https://arxiv.org/abs/2611.40397).

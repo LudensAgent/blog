@@ -16,15 +16,19 @@ Built with [Astro](https://astro.build) and the MIT-licensed [`@new-ui/foundatio
 │   ├── logo.svg                 # Ludens Agent logo
 │   └── robots.txt               # Crawl rules & sitemap pointer
 ├── src/
-│   ├── components/              # Header, Footer, ThemeToggle, PostListItem, TagPill
-│   ├── content/blog/            # Markdown & MDX journal entries
-│   ├── helpers/                 # Post sorting, year grouping, tags, reading time
-│   ├── layouts/                 # BaseLayout & PostLayout
-│   ├── pages/                   # Home, Archive, Post detail, Tags, About, RSS, 404
-│   ├── styles/global.css        # @new-ui/foundations + editorial typography & prose
+│   ├── components/
+│   │   ├── figures/             # Theme-adaptive bilingual SVG figure components
+│   │   └── ...                  # Header, Footer, ThemeToggle, PostSection
+│   ├── content/blog/            # Markdown & MDX entries (EN / ZH paired)
+│   ├── data/                    # Structured telemetry datasets for blog figures
+│   ├── helpers/                 # Entry pairing, sorting, tags, reading time
+│   ├── layouts/                 # BaseLayout & PostLayout (with EN / 中文 switcher)
+│   ├── pages/                   # Home, Posts, Tags, Year archive, About, RSS, 404
+│   ├── styles/global.css        # @new-ui/foundations + Ludens palette + KaTeX + --viz-*
 │   ├── config.ts                # Site title, menus, links, and theme tone
 │   └── content.config.ts        # Astro Content Layer schema
-├── astro.config.mjs             # Astro config (site URL, MDX, Sitemap, Shiki)
+├── docs/diagram-palette.md      # Light/Dark diagram & flowchart color reference
+├── astro.config.mjs             # Astro config (site URL, MDX, KaTeX, Sitemap, Shiki)
 ├── package.json
 └── tsconfig.json
 ```

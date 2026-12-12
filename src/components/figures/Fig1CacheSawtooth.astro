@@ -1,0 +1,159 @@
+---
+import data from '../../data/prefix-caching-figures.json';
+
+interface Props {
+  lang?: 'en' | 'zh';
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+
+const yTop = 64;
+const yBot = 228;
+const yH = yBot - yTop;
+const maxK = 75;
+
+function buildPaths(pts: number[][], x0: number, x1: number) {
+  const w = x1 - x0;
+  const xOf = (i: number) => +(x0 + (w * i) / (pts.length - 1)).toFixed(1);
+  const yOf = (v: number) => +(yBot - (yH * v) / maxK).toFixed(1);
+
+  const hitLine = pts.map((p, i) => `${xOf(i)},${yOf(p[0])}`).join(' ');
+  const totLine = pts.map((p, i) => `${xOf(i)},${yOf(p[1])}`).join(' ');
+
+  const hitArea = `M ${xOf(0)},${yBot} L ${hitLine} L ${xOf(pts.length - 1)},${yBot} Z`;
+  const revHit = [...pts]
+    .reverse()
+    .map((p, ri) => `${xOf(pts.length - 1 - ri)},${yOf(p[0])}`)
+    .join(' ');
+  const missBand = `M ${totLine} L ${revHit} Z`;
+
+  return { hitLine, totLine, hitArea, missBand };
+}
+
+const left = buildPaths(data.fig1_a, 54, 412);
+const right = buildPaths(data.fig1_b, 474, 832);
+const y40 = +(yBot - (yH * 40) / maxK).toFixed(1);
+const yTicks = [0, 20, 40, 60, 75];
+const xTicks = [0, 20, 40, 60, 80, 94];
+---
+
+<figure class="blog-figure">
+  <svg
+    viewBox="0 0 860 278"
+    role="img"
+    aria-label={
+      isZh
+        ? '图 1：两种历史窗口与补丁槽配置下连续 95 步主循环调用的前缀缓存锯齿轨迹对比'
+        : 'Figure 1: 95-step live prefix cache sawtooth traces comparing H=150, Pin=8 vs H=115, Pin=16'
+    }
+  >
+    <rect x="0.5" y="0.5" width="859" height="277" rx="10" fill="var(--viz-surface)" stroke="var(--viz-grid)" />
+
+    <!-- Legend -->
+    <g font-size="11" font-family="var(--font-ui)" fill="var(--muted)">
+      <rect x="478" y="14" width="11" height="11" rx="2.5" fill="var(--viz-1)" fill-opacity="0.35" stroke="var(--viz-1)" stroke-width="1.2" />
+      <text x="494" y="23.5">{isZh ? '前缀命中 (Hit)' : 'Prefix Hit'}</text>
+
+      <rect x="588" y="14" width="11" height="11" rx="2.5" fill="var(--viz-4)" fill-opacity="0.4" stroke="var(--viz-4)" stroke-width="1.2" />
+      <text x="604" y="23.5">{isZh ? '未缓存尾段 (Miss)' : 'Uncached Tail (Miss)'}</text>
+
+      <line x1="734" y1="19.5" x2="758" y2="19.5" stroke="var(--viz-edge)" stroke-width="1.3" stroke-dasharray="4 3" />
+      <text x="764" y="23.5">{isZh ? '40k 参考线' : '40k ref'}</text>
+    </g>
+
+    <!-- Panel A -->
+    <g>
+      <text x="20" y="44" font-size="12.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        (a) H = 150, Pin = 8
+      </text>
+      <text x="155" y="44" font-size="11" font-family="var(--font-mono)" fill="var(--muted)">
+        Hit 92.1% · STEH 3.45 M/h
+      </text>
+
+      {yTicks.map((t) => {
+        const y = +(yBot - (yH * t) / maxK).toFixed(1);
+        return (
+          <g>
+            <line x1="54" y1={y} x2="412" y2={y} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x="48" y={y + 3.5} text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--muted)">
+              {t === 0 ? '0' : `${t}k`}
+            </text>
+          </g>
+        );
+      })}
+
+      <path d={left.hitArea} fill="var(--viz-1)" fill-opacity="0.24" />
+      <path d={left.missBand} fill="var(--viz-4)" fill-opacity="0.34" />
+      <polyline points={left.hitLine} fill="none" stroke="var(--viz-1)" stroke-width="1.4" />
+      <polyline points={left.totLine} fill="none" stroke="var(--viz-4)" stroke-width="1.3" />
+      <line x1="54" y1={y40} x2="412" y2={y40} stroke="var(--viz-edge)" stroke-width="1.1" stroke-dasharray="4 3" />
+
+      <line x1="54" y1={yTop} x2="54" y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1="54" y1={yBot} x2="412" y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+
+      {xTicks.map((t) => {
+        const x = +(54 + ((412 - 54) * t) / 94).toFixed(1);
+        return (
+          <text x={x} y={yBot + 15} text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--muted)">
+            {t}
+          </text>
+        );
+      })}
+      <text x="233" y="264" text-anchor="middle" font-size="10.5" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '连续调用序号 (Call Index)' : 'Consecutive Call Index'}
+      </text>
+      <text x="16" y="146" text-anchor="middle" font-size="10.5" font-family="var(--font-ui)" fill="var(--muted)" transform="rotate(-90 16 146)">
+        Input Tokens
+      </text>
+    </g>
+
+    <!-- Panel B -->
+    <g>
+      <text x="440" y="44" font-size="12.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        (b) H = 115, Pin = 16
+      </text>
+      <text x="584" y="44" font-size="11" font-family="var(--font-mono)" fill="var(--viz-2)">
+        Hit 91.8% · STEH 2.98 M/h
+      </text>
+
+      {yTicks.map((t) => {
+        const y = +(yBot - (yH * t) / maxK).toFixed(1);
+        return (
+          <g>
+            <line x1="474" y1={y} x2="832" y2={y} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x="468" y={y + 3.5} text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--muted)">
+              {t === 0 ? '0' : `${t}k`}
+            </text>
+          </g>
+        );
+      })}
+
+      <path d={right.hitArea} fill="var(--viz-1)" fill-opacity="0.24" />
+      <path d={right.missBand} fill="var(--viz-4)" fill-opacity="0.34" />
+      <polyline points={right.hitLine} fill="none" stroke="var(--viz-1)" stroke-width="1.4" />
+      <polyline points={right.totLine} fill="none" stroke="var(--viz-4)" stroke-width="1.3" />
+      <line x1="474" y1={y40} x2="832" y2={y40} stroke="var(--viz-edge)" stroke-width="1.1" stroke-dasharray="4 3" />
+
+      <line x1="474" y1={yTop} x2="474" y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1="474" y1={yBot} x2="832" y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+
+      {xTicks.map((t) => {
+        const x = +(474 + ((832 - 474) * t) / 94).toFixed(1);
+        return (
+          <text x={x} y={yBot + 15} text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--muted)">
+            {t}
+          </text>
+        );
+      })}
+      <text x="653" y="264" text-anchor="middle" font-size="10.5" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '连续调用序号 (Call Index)' : 'Consecutive Call Index'}
+      </text>
+    </g>
+  </svg>
+  <figcaption>
+    {isZh
+      ? '图 1：实机连续 95 次主循环调用的前缀缓存锯齿遥测轨迹对比。(a) H=150、Pin=8 虽有最高表面命中率（92.1%），但后半段补丁槽耗尽导致未缓存尾段变厚且上下文冲破 65k；(b) H=115、Pin=16 稳在 40k 附近，单步输入等效成本净降 14.8%，STEH 降至 2.98 M/h。'
+      : 'Figure 1: Live 95-step main-loop prefix cache sawtooth traces. (a) H=150, Pin=8 achieves the highest headline hit rate (92.1%) but exhausts pin slots mid-cycle and swells past 65k tokens; (b) H=115, Pin=16 holds near 40k tokens, cutting per-step input ETok by 14.8% and lowering STEH to 2.98 M/h.'}
+  </figcaption>
+</figure>

@@ -1,0 +1,267 @@
+---
+interface Props {
+  lang?: 'en' | 'zh';
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+
+// Panel (a): 300-episode simulated benchmark survival by first-turn latency
+const survivalBins = [
+  { label: '≤ 2.1s', pct: 95.5, sub: '105/110', color: 'var(--viz-2)' },
+  { label: '3–5s', pct: 46.7, sub: '46.7%', color: 'var(--viz-4)' },
+  { label: '> 5s', pct: 10.3, sub: '10.3%', color: 'var(--viz-5)' },
+];
+
+// Panel (b): D2 (drowning) & S1 (1.4m zombie) replay latency
+const latencyRows = [
+  { labelZh: 'low+G2', labelEn: 'low+G2', d2: 1.27, s1: 1.23, text: '1.27 / 1.23s', color: 'var(--viz-2)' },
+  { labelZh: 'low+G0', labelEn: 'low+G0', d2: 1.60, s1: 1.98, text: '1.60 / 1.98s', color: 'var(--viz-1)' },
+  { labelZh: 'high', labelEn: 'high', d2: 2.73, s1: 2.60, text: '2.73 / 2.60s', color: 'var(--viz-4)' },
+  { labelZh: 'low+G1', labelEn: 'low+G1', d2: 3.10, s1: 3.61, text: '3.10 / 3.61s', color: 'var(--viz-5)' },
+  { labelZh: 'max', labelEn: 'max', d2: 6.88, s1: 2.70, text: '6.88 / 2.70s', color: 'var(--viz-3)' },
+];
+
+// Panel (c): Strategic retrospective median rTok + tool ping-pong
+const retroBars = [
+  { labelZh: 'high\n无界', labelEn: 'high\nopen', rtok: 1599, pp: 0.88, bounded: false },
+  { labelZh: 'high\n+清单', labelEn: 'high\n+4-step', rtok: 958, pp: 0.38, bounded: true },
+  { labelZh: 'max\n无界', labelEn: 'max\nopen', rtok: 2432, pp: 1.63, bounded: false },
+  { labelZh: 'max\n+清单', labelEn: 'max\n+4-step', rtok: 2054, pp: 0.94, bounded: true },
+];
+
+const yTop = 66;
+const yBot = 224;
+const yH = yBot - yTop;
+
+// Panel (a) geometry: x = [42..204]
+const aX0 = 42;
+const aX1 = 204;
+const aSlot = (aX1 - aX0) / 3;
+
+// Panel (b) geometry: x = [292..520]
+const bX0 = 292;
+const bX1 = 520;
+const bW = bX1 - bX0;
+const maxS = 9.0;
+const bX21 = +(bX0 + (bW * 2.1) / maxS).toFixed(1);
+
+// Panel (c) geometry: x = [586..816]
+const cX0 = 586;
+const cX1 = 816;
+const cSlot = (cX1 - cX0) / 4;
+const cYOf = (v: number) => +(yBot - (yH * v) / 2800).toFixed(1);
+const ppYOf = (v: number) => +(yBot - (yH * v) / 1.8).toFixed(1);
+const cCenter = (i: number) => +(cX0 + cSlot * (i + 0.5)).toFixed(1);
+---
+
+<figure class="blog-figure">
+  <svg
+    viewBox="0 0 860 284"
+    role="img"
+    aria-label={
+      isZh
+        ? '图 4：300 回合危机存活断崖、D2/S1 双现场延迟对比与战略复盘四步清单压缩效果'
+        : 'Figure 4: 300-episode crisis survival cliff, D2/S1 replay latencies vs 2.1s cutoff, and 4-step retrospective checklist compression'
+    }
+  >
+    <rect x="0.5" y="0.5" width="859" height="283" rx="10" fill="var(--viz-surface)" stroke="var(--viz-grid)" />
+
+    <!-- Top Legend -->
+    <g font-size="10.5" font-family="var(--font-ui)" fill="var(--muted)">
+      <rect x="360" y="14" width="10" height="10" rx="2" fill="var(--viz-2)" />
+      <text x="375" y="23">{isZh ? '安全窗 (<2.1s)' : 'Safe (<2.1s)'}</text>
+
+      <rect x="470" y="14" width="10" height="10" rx="2" fill="var(--viz-1)" />
+      <text x="485" y="23">{isZh ? '中位 rTok（加清单）' : 'Median rTok (4-step)'}</text>
+
+      <line x1="628" y1="19" x2="650" y2="19" stroke="var(--viz-5)" stroke-width="2" />
+      <circle cx="639" cy="19" r="3" fill="var(--viz-surface)" stroke="var(--viz-5)" stroke-width="1.6" />
+      <text x="655" y="23">{isZh ? '工具横跳均值 (A→B→A)' : 'Tool ping-pong (A→B→A)'}</text>
+    </g>
+
+    <!-- Panel (a): Survival Cliff -->
+    <g>
+      <text x="18" y="45" font-size="11.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(a) 危机存活率断崖' : '(a) Crisis Survival Cliff'}
+      </text>
+
+      {[0, 25, 50, 75, 100].map((v) => {
+        const y = +(yBot - (yH * v) / 100).toFixed(1);
+        return (
+          <g>
+            <line x1={aX0} y1={y} x2={aX1} y2={y} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x={aX0 - 5} y={y + 3.5} text-anchor="end" font-size="9" font-family="var(--font-mono)" fill="var(--muted)">
+              {v}%
+            </text>
+          </g>
+        );
+      })}
+
+      {survivalBins.map((b, i) => {
+        const cx = +(aX0 + aSlot * (i + 0.5)).toFixed(1);
+        const bw = 30;
+        const bh = +((yH * b.pct) / 100).toFixed(1);
+        const by = +(yBot - bh).toFixed(1);
+        return (
+          <g>
+            <rect x={+(cx - bw / 2).toFixed(1)} y={by} width={bw} height={bh} rx="3" fill={b.color} />
+            <text x={cx} y={by - 5} text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" font-weight="600" fill={b.color}>
+              {b.pct}%
+            </text>
+            <text x={cx} y={yBot + 15} text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--ink)">
+              {b.label}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1={aX0} y1={yTop} x2={aX0} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={aX0} y1={yBot} x2={aX1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x={(aX0 + aX1) / 2} y="268" text-anchor="middle" font-size="9.5" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '300 回合首轮耗时分组' : '300 episodes by 1st-turn latency'}
+      </text>
+    </g>
+
+    <!-- Panel (b): D2 & S1 Replay Latency -->
+    <g>
+      <text x="234" y="45" font-size="11.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(b) D2 缺氧 / S1 近战回放延迟' : '(b) D2 Drowning / S1 Melee Latency'}
+      </text>
+
+      <rect x={bX21} y={yTop} width={+(bX1 - bX21).toFixed(1)} height={yH} fill="var(--viz-5)" fill-opacity="0.06" />
+
+      {[0, 2, 4, 6].map((s) => {
+        const x = +(bX0 + (bW * s) / maxS).toFixed(1);
+        return (
+          <g>
+            <line x1={x} y1={yTop} x2={x} y2={yBot} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x={x} y={yBot + 15} text-anchor="middle" font-size="9" font-family="var(--font-mono)" fill="var(--muted)">
+              {s}s
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1={bX21} y1={yTop} x2={bX21} y2={yBot} stroke="var(--viz-5)" stroke-width="1.3" stroke-dasharray="4 3" />
+      <text x={bX21 + 4} y={yTop + 11} font-size="9" font-family="var(--font-mono)" fill="var(--viz-5)">
+        2.1s
+      </text>
+
+      {latencyRows.map((r, i) => {
+        const y0 = yTop + 16 + i * 29;
+        const wD2 = +((bW * r.d2) / maxS).toFixed(1);
+        const wS1 = +((bW * r.s1) / maxS).toFixed(1);
+        const maxW = Math.max(wD2, wS1);
+        return (
+          <g>
+            <text x={bX0 - 6} y={y0 + 12} text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--ink)">
+              {isZh ? r.labelZh : r.labelEn}
+            </text>
+            <rect x={bX0} y={y0} width={wD2} height="8.5" rx="2" fill={r.color} />
+            <rect x={bX0} y={y0 + 10.5} width={wS1} height="8.5" rx="2" fill={r.color} fill-opacity="0.45" />
+            <text
+              x={bX0 + maxW + 5}
+              y={y0 + 12}
+              text-anchor="start"
+              font-size="8.5"
+              font-family="var(--font-mono)"
+              fill={r.color}
+            >
+              {r.text}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1={bX0} y1={yTop} x2={bX0} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={bX0} y1={yBot} x2={bX1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x={(bX0 + bX1) / 2} y="268" text-anchor="middle" font-size="9.5" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '深条 = D2 缺氧 · 浅条 = S1 贴脸僵尸' : 'Solid = D2 drowning · pale = S1 melee'}
+      </text>
+    </g>
+
+    <!-- Panel (c): Strategic Retro Audit -->
+    <g>
+      <text x="550" y="45" font-size="11.5" font-family="var(--font-ui)" font-weight="600" fill="var(--ink)">
+        {isZh ? '(c) 复盘档位 × 四步清单 (N=64)' : '(c) Retro Tier × 4-Step Audit (N=64)'}
+      </text>
+
+      {[0, 700, 1400, 2100, 2800].map((v, idx) => {
+        const y = cYOf(v);
+        const ppVal = (idx * 0.45).toFixed(2);
+        return (
+          <g>
+            <line x1={cX0} y1={y} x2={cX1} y2={y} stroke="var(--viz-grid)" stroke-width="1" />
+            <text x={cX0 - 5} y={y + 3.5} text-anchor="end" font-size="9" font-family="var(--font-mono)" fill="var(--muted)">
+              {v}
+            </text>
+            <text x={cX1 + 5} y={y + 3.5} text-anchor="start" font-size="9" font-family="var(--font-mono)" fill="var(--viz-5)">
+              {ppVal}
+            </text>
+          </g>
+        );
+      })}
+
+      {retroBars.map((b, i) => {
+        const cx = cCenter(i);
+        const bw = 26;
+        const by = cYOf(b.rtok);
+        const bh = yBot - by;
+        const lines = (isZh ? b.labelZh : b.labelEn).split('\n');
+        return (
+          <g>
+            <rect
+              x={+(cx - bw / 2).toFixed(1)}
+              y={by}
+              width={bw}
+              height={+bh.toFixed(1)}
+              rx="2.5"
+              fill={b.bounded ? 'var(--viz-1)' : 'var(--viz-6)'}
+              fill-opacity={b.bounded ? '0.92' : '0.56'}
+            />
+            <text x={cx} y={by - 12} text-anchor="middle" font-size="9" font-family="var(--font-mono)" fill="var(--ink)">
+              {b.rtok}
+            </text>
+            <text x={cx} y={yBot + 14} text-anchor="middle" font-size="8.8" font-family="var(--font-ui)" fill="var(--ink)">
+              {lines[0]}
+            </text>
+            <text x={cx} y={yBot + 25} text-anchor="middle" font-size="8.5" font-family="var(--font-ui)" fill="var(--muted)">
+              {lines[1]}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1={cCenter(0)} y1={ppYOf(0.88)} x2={cCenter(1)} y2={ppYOf(0.38)} stroke="var(--viz-5)" stroke-width="1.9" />
+      <line x1={cCenter(2)} y1={ppYOf(1.63)} x2={cCenter(3)} y2={ppYOf(0.94)} stroke="var(--viz-5)" stroke-width="1.9" />
+
+      {retroBars.map((b, i) => {
+        const cx = cCenter(i);
+        const cy = ppYOf(b.pp);
+        const labelX = i === 2 ? cx + 10 : cx + 7;
+        const labelY = i === 2 ? cy + 12 : cy + 3;
+        return (
+          <g>
+            <circle cx={cx} cy={cy} r="4" fill="var(--viz-surface)" stroke="var(--viz-5)" stroke-width="1.8" />
+            <text x={labelX} y={labelY} font-size="8.8" font-family="var(--font-mono)" font-weight="600" fill="var(--viz-5)">
+              {b.pp.toFixed(2)}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1={cX0} y1={yTop} x2={cX0} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={cX1} y1={yTop} x2={cX1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <line x1={cX0} y1={yBot} x2={cX1} y2={yBot} stroke="var(--viz-edge)" stroke-width="1.1" />
+      <text x={(cX0 + cX1) / 2} y="274" text-anchor="middle" font-size="9.5" font-family="var(--font-ui)" fill="var(--muted)">
+        {isZh ? '柱 = 中位 rTok · 线 = 横跳均值' : 'Bars = median rTok · line = ping-pong'}
+      </text>
+    </g>
+  </svg>
+  <figcaption>
+    {isZh
+      ? '图 4：(a) 300 回合模拟基准按首轮响应耗时分组的存活比例；(b) 水下缺氧（D2）与近战 1.4m 僵尸（S1）两类回放对比，2.1s 虚线为现场参考预算；(c) 4 类长期停滞复盘现场下，high 与 max 加上“四步复盘清单”前后的思考中位数与工具横跳对比（Exp D，N=64）。'
+      : 'Figure 4: (a) Survival rate across 300 simulated crisis episodes binned by first-turn latency; (b) Drowning (D2) and 1.4m melee zombie (S1) replay latencies vs. the 2.1s survival budget; (c) Impact of the 4-step bounded retrospective checklist on median rTok and tool ping-pong across 4 stagnation scenarios (Exp D, N=64).'}
+  </figcaption>
+</figure>
