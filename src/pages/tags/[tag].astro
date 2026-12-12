@@ -18,6 +18,7 @@ export async function getStaticPaths() {
     props: {
       currentTag: tag,
       allTags: tags,
+      totalCount: posts.length,
       posts: getPostsByTagSlug(posts, tag.slug),
     },
   }));
@@ -26,25 +27,27 @@ export async function getStaticPaths() {
 interface Props {
   currentTag: TagSummary;
   allTags: TagSummary[];
+  totalCount: number;
   posts: BlogPost[];
 }
 
-const { currentTag, allTags, posts } = Astro.props;
+const { currentTag, allTags, totalCount, posts } = Astro.props;
 ---
 
 <BaseLayout
-  title={currentTag.name}
-  description={`Journal entries tagged with ${currentTag.name}.`}
+  title={`/${currentTag.name}`}
+  description={`Entries tagged with ${currentTag.name}.`}
 >
   <div class="filter-strip">
-    <div class="meta-row" role="navigation" aria-label="Filter by tag">
-      <a class="meta-chip" href="/tags/">All</a>
+    <h1 class="filter-title">/{currentTag.name}</h1>
+    <div class="filter-links" role="navigation" aria-label="Filter by tag">
+      <a class="filter-link" href="/tags/">All ({totalCount})</a>
       {allTags.map((tag) => (
         <a
-          class:list={['meta-chip', { 'is-active': tag.slug === currentTag.slug }]}
+          class:list={['filter-link', { 'is-active': tag.slug === currentTag.slug }]}
           href={`/tags/${tag.slug}/`}
         >
-          {tag.name}
+          /{tag.name} ({tag.count})
         </a>
       ))}
     </div>

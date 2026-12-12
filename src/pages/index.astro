@@ -8,14 +8,22 @@ const posts = await getPublishedPosts();
 ---
 
 <BaseLayout title={SITE.title} description={SITE.description}>
+  <div class="masthead">
+    <span class="masthead-kicker">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>Dispatches &middot; {posts.length} {posts.length === 1 ? 'entry' : 'entries'}</span>
+    </span>
+    <span class="masthead-note">{SITE.tagline}</span>
+  </div>
+
   {posts.length === 0 ? (
     <div class="empty-state">
-      <p>No journal entries published yet. Add an <code>.mdx</code> file in <code>src/content/blog/</code>.</p>
+      <p>No entries published yet. Add an <code>.mdx</code> file in <code>src/content/blog/</code>.</p>
     </div>
   ) : (
     <div class="post-stream">
-      {posts.map((post) => (
-        <PostSection post={post} />
+      {posts.map((post, index) => (
+        <PostSection post={post} issueNumber={posts.length - index} />
       ))}
     </div>
   )}

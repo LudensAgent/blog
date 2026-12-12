@@ -6,10 +6,14 @@ import { getPublishedPosts } from '../../helpers/posts';
 const posts = await getPublishedPosts();
 ---
 
-<BaseLayout title="Posts" description="All published entries from Ludens Journal.">
+<BaseLayout title="Entries" description="All published entries from Ludens Agent Blog.">
+  <div class="filter-strip">
+    <h1 class="filter-title">All Entries</h1>
+  </div>
+
   <div class="post-stream">
-    {posts.map((post) => (
-      <PostSection post={post} />
+    {posts.map((post, index) => (
+      <PostSection post={post} issueNumber={posts.length - index} />
     ))}
   </div>
 </BaseLayout>

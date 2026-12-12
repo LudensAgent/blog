@@ -1,25 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="Soft atmospheric sky horizon over calm water">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-label="Ludens Agent orbital field diagram">
   <defs>
-    <linearGradient id="sky1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#8aa8c2" />
-      <stop offset="55%" stop-color="#afc4d6" />
-      <stop offset="100%" stop-color="#cdd9e2" />
+    <linearGradient id="lBg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1526" />
+      <stop offset="100%" stop-color="#142848" />
     </linearGradient>
-    <radialGradient id="mist1" cx="72%" cy="28%" r="55%">
-      <stop offset="0%" stop-color="#f7f4ee" stop-opacity="0.58" />
-      <stop offset="100%" stop-color="#f7f4ee" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="mist2" cx="28%" cy="78%" r="50%">
-      <stop offset="0%" stop-color="#eef2f5" stop-opacity="0.42" />
-      <stop offset="100%" stop-color="#eef2f5" stop-opacity="0" />
+    <radialGradient id="lGlow1" cx="62%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#427be9" stop-opacity="0.48" />
+      <stop offset="55%" stop-color="#427be9" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#427be9" stop-opacity="0" />
     </radialGradient>
   </defs>
-  <rect width="1200" height="520" fill="url(#sky1)" />
-  <rect width="1200" height="520" fill="url(#mist1)" />
-  <rect width="1200" height="520" fill="url(#mist2)" />
-  <g fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.2">
-    <circle cx="620" cy="270" r="190" />
-    <ellipse cx="620" cy="270" rx="360" ry="96" transform="rotate(-10 620 270)" />
+  <rect width="960" height="600" fill="url(#lBg1)" />
+  <rect width="960" height="600" fill="url(#lGlow1)" />
+  <!-- Fine coordinate grid -->
+  <g stroke="#77a7ff" stroke-opacity="0.1" stroke-width="1">
+    <line x1="160" y1="0" x2="160" y2="600" />
+    <line x1="320" y1="0" x2="320" y2="600" />
+    <line x1="480" y1="0" x2="480" y2="600" />
+    <line x1="640" y1="0" x2="640" y2="600" />
+    <line x1="800" y1="0" x2="800" y2="600" />
+    <line x1="0" y1="150" x2="960" y2="150" />
+    <line x1="0" y1="300" x2="960" y2="300" />
+    <line x1="0" y1="450" x2="960" y2="450" />
   </g>
-  <circle cx="885" cy="158" r="6" fill="#ffffff" fill-opacity="0.6" />
+  <!-- Ludens orbital ellipses -->
+  <g fill="none" stroke="#77a7ff" stroke-width="1.5">
+    <ellipse cx="520" cy="300" rx="285" ry="126" transform="rotate(-22 520 300)" stroke-opacity="0.45" />
+    <ellipse cx="520" cy="300" rx="210" ry="96" transform="rotate(-22 520 300)" stroke-opacity="0.28" stroke-dasharray="6 8" />
+    <circle cx="520" cy="300" r="145" stroke-opacity="0.22" />
+  </g>
+  <!-- Constellation nodes -->
+  <circle cx="520" cy="300" r="10" fill="#edf3ff" />
+  <circle cx="520" cy="300" r="22" fill="none" stroke="#77a7ff" stroke-opacity="0.6" stroke-width="1.5" />
+  <circle cx="748" cy="206" r="7" fill="#77a7ff" />
+  <circle cx="305" cy="390" r="5" fill="#9bc0ff" fill-opacity="0.85" />
+  <circle cx="422" cy="184" r="4" fill="#edf3ff" fill-opacity="0.7" />
+  <text x="52" y="546" font-family="ui-monospace, monospace" font-size="18" fill="#a3b2cc" fill-opacity="0.72" letter-spacing="2.5">DISPATCH 01 // LUDENS AGENT</text>
 </svg>

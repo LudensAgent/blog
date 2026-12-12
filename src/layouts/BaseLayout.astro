@@ -38,8 +38,10 @@ const defaultThemeAttr = SITE.themeTone === 'neutral' ? 'light' : `light--${SITE
   <body>
     <Header />
     <main class="site-main">
-      <slot />
-      <Footer />
+      <div class="rail">
+        <slot />
+      </div>
     </main>
+    <Footer />
   </body>
 </html>

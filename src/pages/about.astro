@@ -4,37 +4,39 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="About"
-  description="About Ludens Agent and the engineering journal at blog.ludensagent.com."
+  description="About Ludens Agent and the engineering blog at blog.ludensagent.com."
 >
-  <header class="article-head">
-    <h1 class="article-title">About Ludens Journal</h1>
-    <p class="article-summary">
-      Notes from building a general game agent framework across sandboxes, strategy games, and
-      real-time worlds.
-    </p>
-  </header>
+  <div class="article-wrap">
+    <header class="article-head">
+      <h1 class="article-title">About Ludens Agent Blog</h1>
+      <p class="article-summary">
+        Engineering dispatches from building a general game agent framework across sandboxes,
+        strategy games, and real-time worlds.
+      </p>
+    </header>
 
-  <div class="prose">
-    <p>
-      <strong>Ludens Agent</strong> explores how autonomous agents perceive, plan, act, and evaluate
-      themselves inside rich interactive environments — from voxel sandboxes and farming sims to
-      grand strategy and real-time action worlds.
-    </p>
-    <p>
-      This journal at <a href="https://blog.ludensagent.com">blog.ludensagent.com</a> publishes
-      engineering logs, architecture proposals, adapter postmortems, and benchmark updates.
-    </p>
-    <h2>Links</h2>
-    <ul>
-      <li>
-        Homepage: <a href="https://ludensagent.com" target="_blank" rel="noopener noreferrer">ludensagent.com</a>
-      </li>
-      <li>
-        GitHub: <a href="https://github.com/LudensAgent" target="_blank" rel="noopener noreferrer">github.com/LudensAgent</a>
-      </li>
-      <li>
-        RSS Feed: <a href="/rss.xml">/rss.xml</a>
-      </li>
-    </ul>
+    <div class="prose">
+      <p>
+        <strong>Ludens Agent</strong> explores how autonomous agents perceive, plan, act, and
+        evaluate themselves inside rich interactive environments — from voxel sandboxes and farming
+        sims to grand strategy and real-time action worlds.
+      </p>
+      <p>
+        This blog at <a href="https://blog.ludensagent.com">blog.ludensagent.com</a> publishes
+        engineering logs, architecture proposals, adapter postmortems, and benchmark updates.
+      </p>
+      <h2>Links</h2>
+      <ul>
+        <li>
+          Homepage: <a href="https://ludensagent.com" target="_blank" rel="noopener noreferrer">ludensagent.com</a>
+        </li>
+        <li>
+          GitHub: <a href="https://github.com/LudensAgent" target="_blank" rel="noopener noreferrer">github.com/LudensAgent</a>
+        </li>
+        <li>
+          RSS Feed: <a href="/rss.xml">/rss.xml</a>
+        </li>
+      </ul>
+    </div>
   </div>
 </BaseLayout>

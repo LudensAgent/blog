@@ -1,12 +1,20 @@
 ---
-import { SITE } from '../config';
+const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-  <p><mark class="footer-mark">{SITE.footerTagline}</mark></p>
-  <div class="footer-links">
-    <a href="/rss.xml">RSS</a>
-    <a href="/sitemap-index.xml">Sitemap</a>
-    <a href="https://ludensagent.com" target="_blank" rel="noopener noreferrer">ludensagent.com</a>
+  <div class="rail">
+    <div class="footer-inner">
+      <span class="footer-brand">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>&copy; {year} Ludens Agent &middot; blog.ludensagent.com</span>
+      </span>
+      <div class="footer-links">
+        <a href="/rss.xml">RSS</a>
+        <a href="/sitemap-index.xml">Sitemap</a>
+        <a href="https://ludensagent.com" target="_blank" rel="noopener noreferrer">ludensagent.com</a>
+        <a href="https://github.com/LudensAgent" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
   </div>
 </footer>

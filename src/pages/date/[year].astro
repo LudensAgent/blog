@@ -31,13 +31,13 @@ interface Props {
 const { year, allYears, posts } = Astro.props;
 ---
 
-<BaseLayout title={`${year}`} description={`Journal entries published in ${year}.`}>
+<BaseLayout title={`${year}`} description={`Entries published in ${year}.`}>
   <div class="filter-strip">
-    <h1 class="filter-heading">{year}</h1>
-    <div class="meta-row" role="navigation" aria-label="Filter by year">
-      <a class="meta-chip" href="/posts/">All years</a>
+    <h1 class="filter-title">{year}</h1>
+    <div class="filter-links" role="navigation" aria-label="Filter by year">
+      <a class="filter-link" href="/posts/">All years</a>
       {allYears.map((y) => (
-        <a class:list={['meta-chip', { 'is-active': y === year }]} href={`/date/${y}/`}>
+        <a class:list={['filter-link', { 'is-active': y === year }]} href={`/date/${y}/`}>
           {y}
         </a>
       ))}

@@ -7,20 +7,22 @@ const posts = await getPublishedPosts();
 const tags = getAllTags(posts);
 ---
 
-<BaseLayout title="Tags" description="Browse Ludens Journal entries by tag.">
+<BaseLayout title="Tags" description="Browse Ludens Agent Blog entries by topic.">
   <div class="filter-strip">
-    <div class="meta-row" role="navigation" aria-label="Filter by tag">
+    <h1 class="filter-title">Topics</h1>
+    <div class="filter-links" role="navigation" aria-label="Filter by tag">
+      <a class="filter-link is-active" href="/tags/">All ({posts.length})</a>
       {tags.map((tag) => (
-        <a class="meta-chip" href={`/tags/${tag.slug}/`}>
-          {tag.name}
+        <a class="filter-link" href={`/tags/${tag.slug}/`}>
+          /{tag.name} ({tag.count})
         </a>
       ))}
     </div>
   </div>
 
   <div class="post-stream">
-    {posts.map((post) => (
-      <PostSection post={post} />
+    {posts.map((post, index) => (
+      <PostSection post={post} issueNumber={posts.length - index} />
     ))}
   </div>
 </BaseLayout>
